@@ -213,8 +213,6 @@ If NO-REFRESH is nil, `package-refresh-contents' is called."
 
 (require-package 'compat)
 (require-package 'async)
-; color-theme 6.6.1 in elpa is buggy
-(require-package 'amx)
 (require-package 'avy)
 (require-package 'popup) ; some old package need it
 (require-package 'auto-yasnippet)
