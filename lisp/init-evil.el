@@ -83,139 +83,147 @@
 (my-evil-define-and-bind-text-object "r" "{{" "}}")
 ;; }}
 
-
-;; {{ nearby file path as text object,
-;;      - "vif" to select base name
-;;      - "vaf" to select full path
+;; {{ Nearby file path as Evil text objects.
+;; vif: select filename (inner)
+;; vaf: select full path (outer)
+;; /home/user/main.cpp
+;; Examples:main.cpp
+;;   /home/user/main.cpp
+;;   "/home/user/main.cpp"
+;;   open /home/user/main.cpp, please
+;;   ../src/main.cpp
+;;   C:\hello\world\test.exe
 ;;
-;;  example:
-;;    "/hello/world"
-;;    "/test/back.exe"
-;;    "C:hello\\hello\\world\\test.exe"
-;;    "D:blah\\hello\\world\\base.exe"
-(defun my-evil-path-is-separator-char (ch)
-  "Check ascii table that CH is slash characters.
-If the character before and after CH is space or tab, CH is NOT slash"
-  (let* (rlt prefix-ch postfix-ch)
-    (when (and (> (point) (point-min)) (< (point) (point-max)))
-      (save-excursion
-        (backward-char)
-        (setq prefix-ch (following-char)))
-      (save-excursion
-        (forward-char)
-        (setq postfix-ch (following-char))))
-    (if (and (not (or (memq prefix-ch '(?\s ?\t))
-                      (memq postfix-ch '(?\s ?\t))))
-             (or (= ch 47) (= ch 92)) )
-        (setq rlt t))
-    rlt))
-
 (defun my-evil-path-not-path-char (ch)
-  "Check ascii table for character CH."
-  (or (and (<= 0 ch) (<= ch 32))
-      (memq ch
-            '(34 ; double quotes
-              ?'
-              40 ; (
-              41 ; )
-              ?<
-              ?>
-              91 ; [
-              93 ; ]
-              ?`
-              ?{
-              ?}
-              127))))
+  "Return non-nil if CH is a path token boundary."
+  (or (null ch)
+      (memq ch '(?\s ?\t ?\n ?\r
+                     ?\" ?'
+                     ?< ?>
+                     ?\( ?\)
+                     ?\[ ?\]
+                     ?` ?{ ?}))))
 
-(defun my-evil-path-calculate-path (b e)
-  "Calculate path of B and E."
-  (let* (rlt f)
-    (when (and b e)
-      (setq b (+ 1 b))
-      (when (save-excursion
-              (goto-char e)
-              (setq f (my-evil-path-search-forward-char 'my-evil-path-is-separator-char t))
-              (and f (>= f b)))
-        (setq rlt (list b (+ 1 f) (- e 1)))))
-    rlt))
+(defun my-evil-path-is-separator-char (ch)
+  "Return non-nil if CH is a path separator."
+  (memq ch '(?/ ?\\)))
 
-(defun my-evil-path-get-path-already-inside ()
-  "Calculate inside path."
-  (let* (b e)
-    (save-excursion
-      (setq b (my-evil-path-search-forward-char 'my-evil-path-not-path-char t)))
-    (save-excursion
-      (when (setq e (my-evil-path-search-forward-char 'my-evil-path-not-path-char))
-        (goto-char (- e 1))
-        ;; example: hello/world,
-        (if (memq (following-char) '(?, ?.))
-            (setq e (- e 1)))))
-    (my-evil-path-calculate-path b e)))
+(defun my-evil-path--trim-end (begin end)
+  "Remove trailing punctuation from region [BEGIN, END)."
+  (while (and (> end begin)
+              (memq (char-before end) '(?, ?. ?\;)))
+    (setq end (1- end)))
+  end)
 
-(defun my-evil-path-search-forward-char (fn &optional backward)
-  "Search forward char in path with FN and BACKWARD."
-  (let* (found
-         rlt
-         (limit (if backward (point-min) (point-max)))
-         out-of-loop)
-    (save-excursion
-      (while (not out-of-loop)
-        ;; for the char, exit
-        (if (setq found (funcall fn (following-char)))
-            (setq out-of-loop t)
-          ;; reach the limit, exit
-          (if (= (point) limit)
-              (setq out-of-loop t)
-            ;; keep moving
-            (if backward (backward-char) (forward-char)))))
-      (if found (setq rlt (point))))
-    rlt))
+(defun my-evil-path--candidate-from-token (begin end)
+  "Extract a path candidate from token [BEGIN, END).
+Return (PATH-BEGIN FILENAME-BEGIN END).
+All positions use exclusive END convention.
+Return nil if the token does not contain a valid path."
+  (let* ((trimmed-end (my-evil-path--trim-end begin end))
+         last-separator
+         (pos begin))
+
+    ;; Find the last path separator.
+    (while (< pos trimmed-end)
+      (when (my-evil-path-is-separator-char
+             (char-after pos))
+        (setq last-separator pos))
+      (setq pos (1+ pos)))
+
+    ;; A valid path must have a filename after its
+    ;; last separator.
+    (when (and last-separator
+               (< (1+ last-separator) trimmed-end))
+      (list begin
+            (1+ last-separator)
+            trimmed-end))))
+
+(defun my-evil-path--distance (pos begin end)
+  "Calculate distance from POS to path interval [BEGIN, END)."
+  (cond
+   ((< pos begin)
+    (- begin pos))
+
+   ((> pos end)
+    (- pos end))
+
+   (t
+    0)))
 
 (defun my-evil-path-extract-region ()
-  "Find the closest file path."
-  (let* (rlt b f1 f2)
-    (if (and (not (my-evil-path-not-path-char (following-char)))
-             (setq rlt (my-evil-path-get-path-already-inside)))
-        ;; maybe (point) is in the middle of the path
-        t
-      ;; need search forward AND backward to find the right path
-      (save-excursion
-        ;; path in backward direction
-        (when (setq b (my-evil-path-search-forward-char #'my-evil-path-is-separator-char t))
-          (goto-char b)
-          (setq f1 (my-evil-path-get-path-already-inside))))
-      (save-excursion
-        ;; path in forward direction
-        (when (setq b (my-evil-path-search-forward-char #'my-evil-path-is-separator-char))
-          (goto-char b)
-          (setq f2 (my-evil-path-get-path-already-inside))))
-      ;; pick one path as the final result
-      (cond
-       ((and f1 f2)
-        (if (> (- (point) (nth 2 f1)) (- (nth 0 f2) (point)))
-            (setq rlt f2)
-          (setq rlt f1)))
-       (f1
-        (setq rlt f1))
-       (f2
-        (setq rlt f2))))
+  "Find the nearest file path around point.
+Return (PATH-BEGIN FILENAME-BEGIN END).
+All positions use [BEGIN, END) convention.
+Return nil if no path is found."
+  (let ((origin (point))
+        best
+        best-distance)
 
-    rlt))
+    (save-excursion
+      (goto-char (point-min))
 
-(evil-define-text-object my-evil-path-inner-text-object (&optional count begin end type)
-  "File name of nearby path"
-  (let* ((selected-region (my-evil-path-extract-region)))
-    (if selected-region
-        (evil-range (nth 1 selected-region) (nth 2 selected-region) type :expanded t))))
+      ;; Scan the buffer token by token.
+      (while (< (point) (point-max))
+        (if (my-evil-path-not-path-char (char-after))
+            ;; Skip token boundaries.
+            (forward-char 1)
+          ;; Beginning of a token.
+          (let ((token-begin (point)))
+            ;; Move to the end of this token.
+            (while (and (< (point) (point-max))
+                        (not (my-evil-path-not-path-char
+                              (char-after))))
+              (forward-char 1))
 
-(evil-define-text-object my-evil-path-outer-text-object (&optional count begin end type)
-  "Nearby path."
-  (let* ((selected-region (my-evil-path-extract-region)))
+            ;; Extract candidate.
+            (let ((candidate
+                   (my-evil-path--candidate-from-token
+                    token-begin
+                    (point))))
+              (when candidate
+                (let ((distance
+                       (my-evil-path--distance
+                        origin
+                        (nth 0 candidate)
+                        (nth 2 candidate))))
+
+                  ;; Keep the nearest path.
+                  ;; On equal distance, prefer the earlier path.
+                  (when (or (null best-distance)
+                            (< distance best-distance))
+                    (setq best candidate
+                          best-distance distance)))))))))
+    best))
+
+(evil-define-text-object my-evil-path-inner-text-object
+    (&optional count begin end type)
+  "Select the filename of the nearest path."
+  :type exclusive
+
+  (let ((selected-region (my-evil-path-extract-region)))
     (when selected-region
-      (evil-range (car selected-region) (+ 1 (nth 2 selected-region)) type :expanded t))))
+      (evil-range
+       (nth 1 selected-region)
+       (nth 2 selected-region)
+       type
+       :expanded t))))
 
-(define-key evil-inner-text-objects-map "f" 'my-evil-path-inner-text-object)
-(define-key evil-outer-text-objects-map "f" 'my-evil-path-outer-text-object)
+(evil-define-text-object my-evil-path-outer-text-object
+    (&optional count begin end type)
+  "Select the complete nearest path."
+  :type exclusive
+
+  (let ((selected-region (my-evil-path-extract-region)))
+    (when selected-region
+      (evil-range
+       (nth 0 selected-region)
+       (nth 2 selected-region)
+       type
+       :expanded t))))
+
+(define-key evil-inner-text-objects-map "f" #'my-evil-path-inner-text-object)
+(define-key evil-outer-text-objects-map "f" #'my-evil-path-outer-text-object)
 ;; }}
 
 ;; {{ paren range text object
