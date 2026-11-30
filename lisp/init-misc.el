@@ -72,8 +72,8 @@
               ;; @see https://github.com/redguardtoo/mastering-emacs-in-one-year-guide/issues/9#issuecomment-97848938
               visible-bell nil)
 
-;; @see http://www.emacswiki.org/emacs/SavePlace
-(save-place-mode 1)
+;; ;; @see http://www.emacswiki.org/emacs/SavePlace
+;; (save-place-mode 1) ; "session.el' has similar functionality
 
 (with-eval-after-load 'find-file-in-project
   (defun my-search-git-reflog-code ()
@@ -500,6 +500,7 @@ ARG is ignored."
 ;; {{ https://www.emacswiki.org/emacs/EmacsSession better than "desktop.el" or "savehist".
 ;; Any global variable matching `session-globals-regexp' is saved *automatically*.
 (setq session-save-file (expand-file-name (concat my-emacs-d ".session")))
+(setq session-save-file-coding-system 'utf-8)
 (setq session-globals-max-size 2048)
 ;; can store 8Mb string
 (setq session-globals-max-string (* 8 1024 1024))
@@ -509,7 +510,7 @@ ARG is ignored."
                                 file-name-history
                                 search-ring
                                 regexp-search-ring))
-(setq session-save-file-coding-system 'utf-8)
+(setq session-initialize '(de-saveplace session places)) ; don't restore keys and menus
 (add-hook 'after-init-hook #'session-initialize)
 ;; }}
 

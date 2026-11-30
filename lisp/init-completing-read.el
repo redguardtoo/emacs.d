@@ -25,9 +25,9 @@
   (setq vertico-cycle t))
 (global-set-key (kbd "C-c C-a") #'vertico-suspend)
 
-(use-package savehist
-  :init
-  (savehist-mode 1))
+;; (use-package savehist
+;;   :init
+;;   (savehist-mode 1)) ; "session.el' has similar functionality
 
 (use-package orderless
   :ensure t
