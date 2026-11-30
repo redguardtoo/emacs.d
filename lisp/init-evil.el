@@ -488,7 +488,6 @@ If N > 0 and in js, only occurrences in current N lines are renamed."
   "sb" 'my-current-string-beginning
   "se" 'my-current-string-end
   "su" 'vundo
-  "vj" 'my-validate-json-or-js-expression
   "kc" 'my-kill-ring-to-clipboard
   "fn" 'cp-filename-of-current-buffer
   "fc" 'cp-filename-and-content-of-current-buffer
