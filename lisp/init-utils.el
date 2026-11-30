@@ -98,7 +98,7 @@ Then replace the region or buffer with cli output."
 (defun my-add-auto-mode (mode &rest patterns)
   "Add entries to `auto-mode-alist' to use MODE for given file PATTERNS."
   (dolist (pattern patterns)
-    (push (cons pattern mode) auto-mode-alist)))
+    (add-to-list 'auto-mode-alist (cons pattern mode))))
 
 (defun my-add-interpreter-mode (mode &rest patterns)
   "Add entries to `interpreter-mode-alist' to use MODE for given file PATTERNS."

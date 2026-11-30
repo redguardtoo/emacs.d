@@ -20,6 +20,7 @@
 (defconst my-win64-p (eq system-type 'windows-nt))
 (defconst my-linux-p (or (eq system-type 'gnu/linux) (eq system-type 'linux)))
 (defconst my-emacs30-p (>= emacs-major-version 30))
+(defconst my-emacs31-p (>= emacs-major-version 31))
 
 ;; don't GC during startup to save time
 (unless (bound-and-true-p my-computer-has-smaller-memory-p)

@@ -281,8 +281,8 @@ In each rule, 1st item is default directory, 2nd item is the shell command.")
   "Select PREVIOUS song if it's not nil; or else select next song."
   (interactive)
   (message (car (my-nonempty-lines (shell-command-to-string
-                                 (concat "mpc "
-                                         (if previous "prev" "next")))))))
+                                    (concat "mpc "
+                                            (if previous "prev" "next")))))))
 ;; }}
 
 ;; ANSI-escape coloring in compilation-mode
@@ -484,7 +484,7 @@ So it's at the top of clipboard manager."
 
   ;; wgrep and rgrep, inspired by http://oremacs.com/2015/01/27/my-refactoring-workflow/
   (define-key grep-mode-map
-    (kbd "C-x C-q") 'wgrep-change-to-wgrep-mode))
+              (kbd "C-x C-q") 'wgrep-change-to-wgrep-mode))
 
 (defun my-wgrep-mark-deletion-hack (&optional arg)
   "After mark a line for deletion, move to next line.
@@ -709,7 +709,7 @@ might be bad."
   (advice-add 'epg--start :around #'my-epg--start-hack)
 
   (unless (string-match "^gpg (GnuPG) 1.4"
-                          (shell-command-to-string (format "%s --version" epg-gpg-program)))
+                        (shell-command-to-string (format "%s --version" epg-gpg-program)))
 
     ;; "apt-get install pinentry-tty" if using emacs-nox
     ;; Create `~/.gnupg/gpg-agent.conf' which has one line
@@ -731,12 +731,12 @@ might be bad."
 (defun my-nov-mode-hook-setup ()
   "Set up of `nov-mode'."
   (local-set-key (kbd "d")
-         (lambda ()
-           (interactive)
-           ;; go to end of word to workaround `nov-mode' bug
-           (forward-word)
-           (forward-char -1)
-           (my-dict-complete-definition)))
+                 (lambda ()
+                   (interactive)
+                   ;; go to end of word to workaround `nov-mode' bug
+                   (forward-word)
+                   (forward-char -1)
+                   (my-dict-complete-definition)))
   (local-set-key (kbd ";") #'my-hydra-ebook/body)
   (local-set-key (kbd "w") #'mybigword-big-words-in-current-window))
 (add-hook 'nov-mode-hook #'my-nov-mode-hook-setup)
@@ -752,8 +752,8 @@ might be bad."
       (error
        (cond
         ((string-match-p
-           "\\`Unique identifier not found by its name:"
-           (error-message-string err))
+          "\\`Unique identifier not found by its name:"
+          (error-message-string err))
          (let* ((node (car
                        (esxml-query-all
                         "package>metadata>identifier"
@@ -823,7 +823,7 @@ might be bad."
 
 ;; {{ Answer Yes/No automatically when asked by `y-or-n-p'
 (defvar my-default-yes-no-answers nil
-    "Usage: (setq my-default-yes-no-answers '((t . \"question1\") (t . \"question2\")))).")
+  "Usage: (setq my-default-yes-no-answers '((t . \"question1\") (t . \"question2\")))).")
 (defun my-y-or-n-p-hack (orig-func &rest args)
   "Answer yes or no automatically for some questions with ORIG-FUNC and ARGS."
   (let* ((prompt (car args))
@@ -1050,7 +1050,7 @@ It's also controlled by `my-lazy-before-save-timer'."
 (with-eval-after-load 'calendar
   ;; show holiday marker in calendar
   (setq calendar-mark-holidays-flag t)
-  ; show current month's holiday in different window
+                                        ; show current month's holiday in different window
   (setq calendar-view-holidays-initially-flag t))
 
 (defvar holiday-nsw-holidays
@@ -1091,19 +1091,19 @@ Emacs 27 is required."
          (start-time (and (string-match regexp str)
                           (match-string 1 str)))
          (videos (find-lisp-find-files-internal
-                 "."
-                 (lambda (file dir)
-                   (and (not (file-directory-p (expand-file-name file dir)))
-                        (member (file-name-extension file)
-                                my-media-file-extensions)))
-                 (lambda (dir parent)
-                   (ignore parent)
-                   (not (member dir '("." ".." ".git" "sub" "Sub"))))))
+                  "."
+                  (lambda (file dir)
+                    (and (not (file-directory-p (expand-file-name file dir)))
+                         (member (file-name-extension file)
+                                 my-media-file-extensions)))
+                  (lambda (dir parent)
+                    (ignore parent)
+                    (not (member dir '("." ".." ".git" "sub" "Sub"))))))
          (srt-base-name (file-name-base buffer-file-name)))
 
     (when srt-base-name
       (setq videos (sort videos `(lambda (a b) (< (string-distance a ,srt-base-name)
-                                   (string-distance b ,srt-base-name))))))
+                                                  (string-distance b ,srt-base-name))))))
     (when (and (> (length videos) 0) start-time)
       ;; plays the matched video
       (mybigword-run-mplayer start-time (car videos)))))
@@ -1310,13 +1310,13 @@ If N is 2, list files in my recent 20 commits."
   (interactive)
   (let* ((collection (nreverse (my-read-lines (file-truename "~/.bash_history"))))
          (val (completing-read "Bash history: " collection)))
-  (unless (string-empty-p val)
+    (unless (string-empty-p val)
       (kill-new val)
       (message "%s => kill-ring" val)
       (insert val))))
 
 (defun my-browse-kill-ring ()
- "If N > 1, assume just yank the Nth item in `kill-ring'."
+  "If N > 1, assume just yank the Nth item in `kill-ring'."
   (interactive)
   (my-select-from-kill-ring (lambda (s)
                               (let* ((plain-str (my-insert-str s))
@@ -1467,6 +1467,45 @@ Also converts full stops to commas."
 (global-set-key (kbd "M-c") #'my-capitalize)
 (global-set-key (kbd "M-l") #'my-downcase)
 (global-set-key (kbd "M-u") #'my-upcase)
+;; }}
+
+;; {{ treesit setup
+(my-ensure 'treesit)
+
+;; ;; The grammar repositories and git tags support emacs 30.1
+;; (setopt treesit-language-source-alist
+;;         '((c "https://github.com/tree-sitter/tree-sitter-c" "v0.23.6")
+;;           (cpp "https://github.com/tree-sitter/tree-sitter-cpp" "v0.23.4")
+;;           (python "https://github.com/tree-sitter/tree-sitter-python" "v0.23.6")
+;;           (rust "https://github.com/tree-sitter/tree-sitter-rust" "v0.23.3")
+;;           (typescript "https://github.com/tree-sitter/tree-sitter-typescript" "v0.23.2" "typescript/src")
+;;           (tsx "https://github.com/tree-sitter/tree-sitter-typescript" "v0.23.2" "tsx/src")))
+
+;; M-x treesit-install-language-grammar RET language RET
+
+;; Major mode mappings
+(defvar my-treesit-mode-alist
+  '((python-mode python-ts-mode python)
+    (rust-mode rust-ts-mode rust)
+    (c-mode c-ts-mode c)
+    (c++-mode c++-ts-mode cpp)
+    (typescript-mode typescript-ts-mode typescript)
+    (sh-mode bash-ts-mode bash))
+  "Major mode, Tree-sitter mode and grammar mappings.")
+
+;; Apply mappings when grammar is available
+(dolist (item my-treesit-mode-alist)
+  (let ((old  (nth 0 item))
+        (new  (nth 1 item))
+        (lang (nth 2 item)))
+    (when (and (treesit-ready-p lang t)
+               (fboundp new))
+      (add-to-list 'major-mode-remap-alist
+                   (cons old new)))))
+
+(when (and (treesit-ready-p 'tsx t) (fboundp 'tsx-ts-mode))
+  ;; M-x treesit-install-language-grammar RET tsx RET
+  (my-add-auto-mode 'tsx-ts-mode "\\.[jt]sx\\'" ))
 ;; }}
 
 (provide 'init-misc)
