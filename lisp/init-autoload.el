@@ -107,6 +107,9 @@
 (autoload 'cmd-rewind-mode "cmd-rewind" "" t)
 (autoload 'vundo "vundo" "" t)
 (autoload 'yas-minor-mode-on "yasnippet" "" t)
+(autoload 'combobulate-navigate-previous "combobulate" "" t)
+(autoload 'combobulate-navigate-next "combobulate" "" t)
+(autoload 'combobulate-navigate-up "combobulate" "" t)
 
 (provide 'init-autoload)
 ;;; init-autoload.el ends here

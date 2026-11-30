@@ -197,7 +197,7 @@ Return nil if no path is found."
     best))
 
 (evil-define-text-object my-evil-path-inner-text-object
-    (&optional count begin end type)
+  (&optional count begin end type)
   "Select the filename of the nearest path."
   :type exclusive
 
@@ -210,7 +210,7 @@ Return nil if no path is found."
        :expanded t))))
 
 (evil-define-text-object my-evil-path-outer-text-object
-    (&optional count begin end type)
+  (&optional count begin end type)
   "Select the complete nearest path."
   :type exclusive
 
@@ -442,9 +442,9 @@ If N > 0 and in js, only occurrences in current N lines are renamed."
   (interactive "P")
   (cond
    ((eq major-mode 'web-mode)
-     (unless (and n my-web-mode-element-rename-previous-tag)
-       (setq my-web-mode-element-rename-previous-tag (read-string "New tag name? ")))
-     (web-mode-element-rename my-web-mode-element-rename-previous-tag))
+    (unless (and n my-web-mode-element-rename-previous-tag)
+      (setq my-web-mode-element-rename-previous-tag (read-string "New tag name? ")))
+    (web-mode-element-rename my-web-mode-element-rename-previous-tag))
 
    ((derived-mode-p 'js2-mode)
     ;; use `js2-mode' parser, much smarter and works in any scope
@@ -747,7 +747,7 @@ If N > 0 and in js, only occurrences in current N lines are renamed."
                      (regexp-quote (evilnc-html-comment-start)))))
     ;; current paragraph does contain html tag
     (and (>= (point) (car paragraph-region))
-             (string-match re line))))
+         (string-match re line))))
 
 (defun my-evilnc-comment-or-uncomment-paragraphs (&optional num)
   "Comment or uncomment NUM paragraphs which might contain html tags."
@@ -854,10 +854,10 @@ If N > 0 and in js, only occurrences in current N lines are renamed."
     :keymaps 'js2-mode-map)
 
   (my-javascript-leader-def
-    "de" 'js2-display-error-list
-    "nn" 'js2-next-error
-    "te" 'js2-mode-toggle-element
-    "tf" 'js2-mode-toggle-hide-functions))
+   "de" 'js2-display-error-list
+   "nn" 'js2-next-error
+   "te" 'js2-mode-toggle-element
+   "tf" 'js2-mode-toggle-hide-functions))
 
 (with-eval-after-load 'org-mode
   (general-create-definer my-org-leader-def
@@ -867,8 +867,8 @@ If N > 0 and in js, only occurrences in current N lines are renamed."
     :keymaps 'org-mode-map)
 
   (my-org-leader-def
-    "f" 'my-navigate-in-pdf
-    "g" 'my-open-pdf-goto-page))
+   "f" 'my-navigate-in-pdf
+   "g" 'my-open-pdf-goto-page))
 ;; }}
 
 
@@ -920,6 +920,12 @@ I'm not sure this is good idea.")
   (when my-evil-enable-visual-update-x-selection
     (apply orig-func args)))
 (advice-add 'evil-visual-update-x-selection :around #'my-evil-visual-update-x-selection-hack)
+
+;; {{ Structured Navigation and Editing using treesit
+(define-key evil-normal-state-map (kbd "H") #'combobulate-navigate-previous)
+(define-key evil-normal-state-map (kbd "L") #'combobulate-navigate-next)
+(define-key evil-normal-state-map (kbd "M") #'combobulate-navigate-up)
+;; }}
 
 (provide 'init-evil)
 ;;; init-evil.el ends here
