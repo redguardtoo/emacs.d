@@ -166,10 +166,12 @@ Then replace the region or buffer with cli output."
   "Return content of current buffer."
   (buffer-substring-no-properties (point-min) (point-max)))
 
-(defun my-selected-str ()
-  "Get string of selected region."
+(defun my-selected-str (&optional regex-quote-p)
+  "Get string of selected region.
+When REGEX-QUOTE-P is not nil, `regex-quote' the string."
   (when (region-active-p)
-    (regexp-quote (buffer-substring-no-properties (region-beginning) (region-end)))))
+    (let* ((str (buffer-substring-no-properties (region-beginning) (region-end))))
+      (if regex-quote-p (regexp-quote str) str))))
 
 (defun my-use-selected-string-or-ask (&optional hint)
   "Use selected region or ask for input.

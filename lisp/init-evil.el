@@ -582,7 +582,7 @@ If N > 0 and in js, only occurrences in current N lines are renamed."
   "uu" 'my-transient-winner-undo
   "fr" 'cmd-rewind-resume
   "vr" 'vertico-repeat
-  "ss" '(lambda () (interactive) (consult-line (my-selected-str)))
+  "ss" '(lambda () (interactive) (consult-line (my-selected-str t)))
   "sf" 'shellcop-search-in-shell-buffer-of-other-window
   "fb" 'my-spell-check-buffer
   "fe" 'flyspell-goto-next-error
