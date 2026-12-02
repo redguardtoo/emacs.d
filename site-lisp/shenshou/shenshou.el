@@ -2,7 +2,7 @@
 
 ;; Copyright (C) 2021-2024 Chen Bin
 ;;
-;; Version: 0.2.0
+;; Version: 0.2.1
 
 ;; Author: Chen Bin <chenbin DOT sh AT gmail DOT com>
 ;; URL: http://github.com/redguardtoo/shenshou
@@ -116,7 +116,7 @@ If it's empty, user is required to provide password during login process."
   :group 'shenshou)
 
 
-(defcustom shenshou-api-key "9PEmFOnb2IzOHAbpbwRWcll01IsIjfFz"
+(defcustom shenshou-api-key "fOoizyytK5mGZGqAb82PGS2AbLRugmHd"
   "Api key to access opensubtitles endpoint."
   :type 'string
   :group 'shenshou)
@@ -374,9 +374,9 @@ If USER-INPUT-P is t, user can input query."
 
       (when (string= (plist-get video-info :moviekind) "tv")
         (setq rlt (concat rlt
-                            (format "&type=episode&episode-number=%s&season_number=%s"
-                                    (plist-get video-info :episode)
-                                    (plist-get video-info :season))))))
+                          (format "&type=episode&episode-number=%s&season_number=%s"
+                                  (plist-get video-info :episode)
+                                  (plist-get video-info :season))))))
 
     rlt))
 
