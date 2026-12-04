@@ -1301,7 +1301,7 @@ If N is 2, list files in my recent 20 commits."
       (setq hint "Recent files: ")))
 
     (unless (string-empty-p (setq f (let ((completion-ignore-case t))
-                                      (completing-read hint files))))
+                                      (completing-read hint files nil t))))
       ;; return file buffer if possible
       (find-file f))))
 ;; }}
@@ -1507,6 +1507,33 @@ Also converts full stops to commas."
 (when (and (treesit-ready-p 'tsx t) (fboundp 'tsx-ts-mode))
   ;; M-x treesit-install-language-grammar RET tsx RET
   (my-add-auto-mode 'tsx-ts-mode "\\.[jt]sx\\'" ))
+;; }}
+
+
+;; {{ Rename function&variable name
+(defvar my-web-mode-element-rename-previous-tag nil
+  "Used by `my-rename-thing-at-point'.")
+
+(defun my-rename-thing-at-point (&optional n)
+  "Rename thing at point.
+If N > 0 and in html, repeating previous tag name operation.
+If N > 0 and in js, only occurrences in current N lines are renamed."
+  (interactive "P")
+  (cond
+   ((eq major-mode 'web-mode)
+    (unless (and n my-web-mode-element-rename-previous-tag)
+      (setq my-web-mode-element-rename-previous-tag (read-string "New tag name? ")))
+    (web-mode-element-rename my-web-mode-element-rename-previous-tag))
+
+   ((derived-mode-p 'js2-mode)
+    ;; use `js2-mode' parser, much smarter and works in any scope
+    (js2hl-rename-thing-at-point n))
+
+   ((memq major-mode '(tsx-ts-mode typescript-ts-mode))
+    (call-interactively #'tsr-rename))
+
+   (t
+    (message "Only used in `web-mode', `js2-mode', or major modes using tree-sitter."))))
 ;; }}
 
 (provide 'init-misc)
