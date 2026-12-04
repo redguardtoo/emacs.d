@@ -1300,7 +1300,8 @@ If N is 2, list files in my recent 20 commits."
      (t
       (setq hint "Recent files: ")))
 
-    (unless (string-empty-p (setq f (completing-read hint files)))
+    (unless (string-empty-p (setq f (let ((completion-ignore-case t))
+                                      (completing-read hint files))))
       ;; return file buffer if possible
       (find-file f))))
 ;; }}
