@@ -344,8 +344,7 @@ If NO-REFRESH is nil, `package-refresh-contents' is called."
 (require-package 'tmr)
 (require-package 'package-lint) ; for package developer only
 (require-package 'ast-grep)
-
-(when my-emacs30-p (require-package 'macher))
+(require-package 'macher)
 
 ;; magit sometime use packages which not released yet
 ;; so we place it at the end to make sure other packages are installed first
