@@ -102,7 +102,10 @@
                      ?< ?>
                      ?\( ?\)
                      ?\[ ?\]
-                     ?` ?{ ?}))))
+                     ?` ?{ ?}
+                     ?= ?,
+                     ?:
+                     ?： ?， ?。 ?、 ?； ?“ ?” ?‘ ?’))))
 
 (defun my-evil-path-is-separator-char (ch)
   "Return non-nil if CH is a path separator."
@@ -111,9 +114,29 @@
 (defun my-evil-path--trim-end (begin end)
   "Remove trailing punctuation from region [BEGIN, END)."
   (while (and (> end begin)
-              (memq (char-before end) '(?, ?. ?\;)))
+              (memq (char-before end)
+                    '(?, ?. ?\; ?。 ?， ?、 ?；)))
     (setq end (1- end)))
   end)
+
+(defun my-evil-path--expand-scheme (begin)
+  "If BEGIN is preceded by scheme, expand BEGIN to include the scheme.
+Return the new BEGIN."
+  (save-excursion
+    (goto-char begin)
+    (let ((p begin))
+      (when (and (> p (point-min))
+                 (eq (char-before p) ?:)
+                 (memq (char-after p) '(?/ ?\\)))
+        (let ((q (1- p)))
+          (while (and (> q (point-min))
+                      (let ((c (char-before q)))
+                        (or (and (>= c ?a) (<= c ?z))
+                            (and (>= c ?A) (<= c ?Z)))))
+            (setq q (1- q)))
+          (when (< q (1- p))
+            (setq p q))))
+      p)))
 
 (defun my-evil-path--candidate-from-token (begin end)
   "Extract a path candidate from token [BEGIN, END).
@@ -135,9 +158,10 @@ Return nil if the token does not contain a valid path."
     ;; last separator.
     (when (and last-separator
                (< (1+ last-separator) trimmed-end))
-      (list begin
-            (1+ last-separator)
-            trimmed-end))))
+      (let ((real-begin (my-evil-path--expand-scheme begin)))
+        (list real-begin
+              (1+ last-separator)
+              trimmed-end)))))
 
 (defun my-evil-path--distance (pos begin end)
   "Calculate distance from POS to path interval [BEGIN, END)."
