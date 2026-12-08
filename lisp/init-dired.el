@@ -42,7 +42,7 @@
   (my-dired-support-program (my-guess-media-player-path)
                             (my-file-extensions-to-regexp my-media-file-extensions))
 
-  (my-dired-support-program (if my-linux-p "zathura" "open")
+  (my-dired-support-program (if my-linux-p "open")
                             (my-file-extensions-to-regexp '("pdf"
                                                             "pdf.gz"
                                                             "dvi"
@@ -89,7 +89,7 @@
   (when (cl-find-if (lambda (regexp)
                       (let ((case-fold-search t))
                         (string-match regexp default-directory)))
-                my-dired-new-file-first-dirs)
+                    my-dired-new-file-first-dirs)
     (setq dired-actual-switches "-lat"))
 
   (dired-hide-details-mode 1)
