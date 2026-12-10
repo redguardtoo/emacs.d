@@ -86,14 +86,17 @@
 ;; {{ Nearby file path as Evil text objects.
 ;; vif: select filename (inner)
 ;; vaf: select full path (outer)
-;; /home/user/main.cpp
-;; Examples:main.cpp
+;;
+;; Examples:
 ;;   /home/user/main.cpp
 ;;   "/home/user/main.cpp"
 ;;   open /home/user/main.cpp, please
 ;;   ../src/main.cpp
 ;;   C:\hello\world\test.exe
+;;   https://google.com/
+;;   https://google.com///
 ;;
+
 (defun my-evil-path-not-path-char (ch)
   "Return non-nil if CH is a path token boundary."
   (or (null ch)
@@ -120,7 +123,7 @@
   end)
 
 (defun my-evil-path--expand-scheme (begin)
-  "If BEGIN is preceded by scheme, expand BEGIN to include the scheme.
+  "If BEGIN is preceded by a scheme, expand BEGIN to include it.
 Return the new BEGIN."
   (save-excursion
     (goto-char begin)
@@ -140,45 +143,69 @@ Return the new BEGIN."
 
 (defun my-evil-path--candidate-from-token (begin end)
   "Extract a path candidate from token [BEGIN, END).
-Return (PATH-BEGIN FILENAME-BEGIN END).
+
+Return (PATH-BEGIN FILENAME-BEGIN FILENAME-END PATH-END).
 All positions use exclusive END convention.
+
 Return nil if the token does not contain a valid path."
-  (let* ((trimmed-end (my-evil-path--trim-end begin end))
-         last-separator
+  (let* ((path-end (my-evil-path--trim-end begin end))
+         (last-separator nil)
          (pos begin))
 
     ;; Find the last path separator.
-    (while (< pos trimmed-end)
+    (while (< pos path-end)
       (when (my-evil-path-is-separator-char
              (char-after pos))
         (setq last-separator pos))
       (setq pos (1+ pos)))
 
-    ;; A valid path must have a filename after its
-    ;; last separator.
-    (when (and last-separator
-               (< (1+ last-separator) trimmed-end))
-      (let ((real-begin (my-evil-path--expand-scheme begin)))
-        (list real-begin
-              (1+ last-separator)
-              trimmed-end)))))
+    (when last-separator
+      (let* ((trailing-separator
+              (= (1+ last-separator) path-end))
+             (filename-end
+              (if trailing-separator
+                  last-separator
+                path-end))
+             (filename-separator
+              (if trailing-separator
+                  ;; Find the separator before trailing separators.
+                  (let ((p (1- last-separator)))
+                    (while (and (>= p begin)
+                                (not (my-evil-path-is-separator-char
+                                      (char-after p))))
+                      (setq p (1- p)))
+                    (and (>= p begin) p))
+                last-separator))
+             (filename-begin
+              (and filename-separator
+                   (1+ filename-separator)))
+             (real-begin
+              (my-evil-path--expand-scheme begin)))
+
+        ;; A valid path must contain a non-empty filename.
+        (when (and filename-begin
+                   (< filename-begin filename-end))
+          (list real-begin
+                filename-begin
+                filename-end
+                path-end))))))
 
 (defun my-evil-path--distance (pos begin end)
-  "Calculate distance from POS to path interval [BEGIN, END)."
+  "Calculate distance from POS to interval [BEGIN, END)."
   (cond
    ((< pos begin)
     (- begin pos))
-
-   ((> pos end)
+   ((>= pos end)
     (- pos end))
-
    (t
     0)))
 
 (defun my-evil-path-extract-region ()
   "Find the nearest file path around point.
-Return (PATH-BEGIN FILENAME-BEGIN END).
+
+Return (PATH-BEGIN FILENAME-BEGIN FILENAME-END PATH-END).
 All positions use [BEGIN, END) convention.
+
 Return nil if no path is found."
   (let ((origin (point))
         best
@@ -192,8 +219,10 @@ Return nil if no path is found."
         (if (my-evil-path-not-path-char (char-after))
             ;; Skip token boundaries.
             (forward-char 1)
+
           ;; Beginning of a token.
           (let ((token-begin (point)))
+
             ;; Move to the end of this token.
             (while (and (< (point) (point-max))
                         (not (my-evil-path-not-path-char
@@ -205,20 +234,22 @@ Return nil if no path is found."
                    (my-evil-path--candidate-from-token
                     token-begin
                     (point))))
+
               (when candidate
                 (let ((distance
                        (my-evil-path--distance
                         origin
                         (nth 0 candidate)
-                        (nth 2 candidate))))
+                        (nth 3 candidate))))
 
                   ;; Keep the nearest path.
                   ;; On equal distance, prefer the earlier path.
                   (when (or (null best-distance)
                             (< distance best-distance))
                     (setq best candidate
-                          best-distance distance)))))))))
-    best))
+                          best-distance distance))))))))
+
+      best)))
 
 (evil-define-text-object my-evil-path-inner-text-object
   (&optional count begin end type)
@@ -242,7 +273,7 @@ Return nil if no path is found."
     (when selected-region
       (evil-range
        (nth 0 selected-region)
-       (nth 2 selected-region)
+       (nth 3 selected-region)
        type
        :expanded t))))
 
