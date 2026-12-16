@@ -1,6 +1,9 @@
-;; Gnus addon to beautify patch-like emails. This uses a "ft/" prefix for
-;; everything to avoid clashing with anything upstream. That prefix can be
-;; savely s,ft/,,'d - if this is to be submitted to the gnus developers.
+;;; gnus-article-treat-patch.el --- Gnus addon to beautify patch-like emails  -*- lexical-binding: t -*-
+
+;;; Commentary:
+
+;; This uses a "ft/" prefix for everything to avoid clashing with anything upstream.
+;; That prefix can be  s,ft/,,'d - if this is to be submitted to the gnus developers.
 
 (require 'diff-mode)
 
@@ -210,7 +213,7 @@ patch treatment is wanted or not. Return `t' or `nil' accordingly."
        (t
         (if (eval entry)
             (throw 'done t)))))
-      (throw 'done nil)))
+    (throw 'done nil)))
 
 
 ;; The actual article treatment code
@@ -456,3 +459,4 @@ borrowing the highlighting faces for from `diff-mode'."
             (gnus-article-treat-patch-state-machine))))))
 
 (provide 'gnus-article-treat-patch)
+;;; gnus-article-treat-patch.el ends here
