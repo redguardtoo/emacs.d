@@ -105,7 +105,6 @@
     legalese
     htmlize
     scratch
-    session
     inflections
     lua-mode
     packed
@@ -248,7 +247,6 @@ If NO-REFRESH is nil, `package-refresh-contents' is called."
 (require-package 'regex-tool)
 (require-package 'groovy-mode)
 (require-package 'winum)
-(require-package 'session)
 (require-package 'unfill)
 (require-package 'eww-lnum)
 (require-package 'buffer-move)

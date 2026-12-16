@@ -111,6 +111,8 @@
 (autoload 'combobulate-navigate-next "combobulate" "" t)
 (autoload 'combobulate-navigate-up "combobulate" "" t)
 (autoload 'tsr-rename "tsr" "" t)
+(autoload 'session-jump-to-last-change "session" "" t)
+(autoload 'session-initialize "session" "" t)
 
 (provide 'init-autoload)
 ;;; init-autoload.el ends here
