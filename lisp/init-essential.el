@@ -132,13 +132,10 @@ If USE-INDIRECT-BUFFER is t, use `indirect-buffer' to hold widen content."
         version-control t  ;use versioned backups
         kept-new-versions 8
         kept-old-versions 4))
-
-;; Donot make backups of files, not safe
-;; @see https://github.com/joedicastro/dotfiles/tree/master/emacs
-(setq vc-make-backup-files nil)
 ;; }}
 
 (with-eval-after-load 'tramp
+  (setq tramp-backup-directory-alist backup-directory-alist)
   (push (cons tramp-file-name-regexp nil) backup-directory-alist)
   ;; @see https://github.com/syl20bnr/spacemacs/issues/1921
   ;; If you tramp is hanging, you can uncomment below line.
