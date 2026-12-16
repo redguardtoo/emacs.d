@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-keyfreq.el --- command frequency data  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 
@@ -9,8 +11,8 @@
   (interactive)
   ;; Fire up keyfreq a few seconds later to start up emacs faster
   (my-run-with-idle-timer 4 (lambda ()
-                               (keyfreq-mode 1)
-                               (keyfreq-autosave-mode 1))))
+                              (keyfreq-mode 1)
+                              (keyfreq-autosave-mode 1))))
 
 (with-eval-after-load 'keyfreq
   (setq keyfreq-excluded-commands

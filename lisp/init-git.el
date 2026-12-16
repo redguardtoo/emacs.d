@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-git.el --- git setup  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-utils.el --- utilities  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;; Please note functions here could be used in ~/.custom.el
 

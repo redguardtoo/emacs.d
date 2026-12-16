@@ -1,4 +1,6 @@
-;;; -*- lexical-binding: t -*-
+;;; init-completing-read.el --- set up ui style  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

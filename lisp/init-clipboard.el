@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-clipboard.el --- clipboard setup  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 
@@ -19,8 +21,8 @@ If N is not nil, copy file path and its content instead."
     (let* ((filename (if n buffer-file-name
                        (file-name-nondirectory buffer-file-name))) )
       (my-copy-yank-str (format my-short-introduction-of-file
-                             filename
-                             (buffer-string)))
+                                filename
+                                (buffer-string)))
       (message "%s and its content => clipboard&kill-ring" filename))))
 
 (defun cp-filename-of-current-buffer (&optional n)

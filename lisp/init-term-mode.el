@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-term-mode.el --- terminal setup  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-cc-mode.el --- C/C++ setup  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 
@@ -20,7 +22,7 @@
   ;; give me NO newline automatically after electric expressions are entered
   (setq c-auto-newline nil)
 
-  ;make DEL take all previous whitespace with it
+                                        ;make DEL take all previous whitespace with it
   (c-toggle-hungry-state 1))
 
 (defun my-c-mode-setup ()

@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-spelling.el --- spell checker  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 
@@ -15,7 +17,7 @@
   ;; better performance
   (setq flyspell-issue-message-flag nil))
 
-  ;; flyspell-lazy is outdated and conflicts with latest flyspell
+;; flyspell-lazy is outdated and conflicts with latest flyspell
 
 ;; Basic Logic Summary:
 ;; If (aspell is installed) { use aspell}
@@ -46,7 +48,7 @@ So it should be used in `prog-mode-hook' only."
            ;; Kevin Atkinson said now aspell supports camel case directly
            ;; https://github.com/redguardtoo/emacs.d/issues/796
            ((string-match "--.*camel-case"
-                            (shell-command-to-string (concat ispell-program-name " --help")))
+                          (shell-command-to-string (concat ispell-program-name " --help")))
             (setq args (append args '("--camel-case"))))
 
            ;; old aspell uses "--run-together". Please note we are not dependent on this option
@@ -174,9 +176,9 @@ ORIG-FUNC and ARGS are used."
     (sit-for 1)
     (with-temp-file dict
       (insert (format "%s %d\n%s"
-                        "personal_ws-1.1 en"
-                        (length aspell-words)
-                        (mapconcat 'identity aspell-words "\n"))))))
+                      "personal_ws-1.1 en"
+                      (length aspell-words)
+                      (mapconcat 'identity aspell-words "\n"))))))
 
 
 (with-eval-after-load 'wucuo

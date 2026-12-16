@@ -1,5 +1,7 @@
 ;;; init-ai.el --- AI setup  -*- lexical-binding: t -*-
 
+;;; Commentary:
+
 ;;; Code:
 
 (defun my-gptel-mode-setup ()

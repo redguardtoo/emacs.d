@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-autoload.el --- load command per major mode  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

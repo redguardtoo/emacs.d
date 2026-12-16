@@ -1,4 +1,6 @@
-;;; init-bookmark.el ---  book mark setup -*- lexical-binding: t -*-
+;;; init-bookmark.el ---  bookmark setup -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

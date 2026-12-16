@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-evil.el --- EVIL(vim emulator) setup  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

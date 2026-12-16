@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-modeline.el --- mode line (status bar at bottom)  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

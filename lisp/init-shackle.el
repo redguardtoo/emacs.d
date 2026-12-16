@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-shackle.el --- Popup buffer management  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

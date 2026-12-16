@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-file-type.el --- autoload major mode per file  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 
@@ -114,8 +116,8 @@
 (my-add-auto-mode 'js2-mode "\\.m?js\\(\\.erb\\)?\\'")
 ;; JSX
 (my-add-auto-mode 'rjsx-mode
-                    "\\.[j]sx\\'"
-                    "components\\/.*\\.js\\'")
+                  "\\.[j]sx\\'"
+                  "components\\/.*\\.js\\'")
 ;; mock file
 (my-add-auto-mode 'js-mode "\\.mock.js\\'")
 (my-add-interpreter-mode 'js2-mode "node")

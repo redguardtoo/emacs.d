@@ -1,8 +1,9 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-hydra.el --- hydra (terminal context menu) setup -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 
-;; @see https://github.com/abo-abo/hydra
 ;; color could: red, blue, amaranth, pink, teal
 
 ;; use similar key bindings as init-evil.el
@@ -193,7 +194,6 @@
 (add-hook 'message-mode-hook 'message-mode-hook-hydra-setup)
 
 ;; {{ dired
-;; -*- coding: utf-8; lexical-binding: t; -*-
 
 (with-eval-after-load 'dired
   (defun my-replace-dired-base (base)

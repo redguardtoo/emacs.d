@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-javascript.el --- javascript  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 
@@ -94,9 +96,9 @@ INDENT-SIZE decide the indentation level.
               2))))
     ;; do it!
     (my-run-cmd-and-replace-region (concat executable
-                                        " --stdin "
-                                        " --jslint-happy --brace-style=end-expand --keep-array-indentation "
-                                        (format " --indent-size=%d " indent-size)))))
+                                           " --stdin "
+                                           " --jslint-happy --brace-style=end-expand --keep-array-indentation "
+                                           (format " --indent-size=%d " indent-size)))))
 ;; }}
 
 ;; {{ js-comint

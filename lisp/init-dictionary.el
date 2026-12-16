@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-dictionary.el --- dictonary setup  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

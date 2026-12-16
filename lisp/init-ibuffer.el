@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-ibuffer.el --- buffer setup  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

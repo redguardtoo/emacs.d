@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-ediff.el --- diff client setup  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

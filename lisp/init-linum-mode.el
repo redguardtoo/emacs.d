@@ -1,4 +1,7 @@
 ;;; init-linum-mode.el --- line number setup -*- lexical-binding: t; -*-
+
+;;; Commentary:
+
 ;;; Code:
 
 ;; http://stackoverflow.com/questions/3875213/turning-on-linum-mode-when-in-python-c-mode

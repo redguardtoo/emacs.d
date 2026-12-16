@@ -1,4 +1,8 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-elpa.el --- set up package repository  -*- lexical-binding: t -*-
+
+;;; Commentary:
+
+;;; Code:
 
 (defun my-initialize-package ()
   "Package loading optimization.  No need to activate all the packages so early."

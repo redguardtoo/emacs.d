@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-company.el --- company (in buffer auto-completion) -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 
@@ -108,18 +110,18 @@ In that case, insert the number."
           minibuffer-inactive-mode)))
 
 (defun my-company-ispell-available-hack (orig-func &rest args)
-    "Only activate auto complete in text file and comment of code file.
+  "Only activate auto complete in text file and comment of code file.
 ORIG-FUNC and ARGS are used."
-    (my-ensure 'evil-nerd-commenter)
-    (cond
-     ((and (derived-mode-p 'prog-mode)
-           (or (not (company-in-string-or-comment)) ; respect advice in `company-in-string-or-comment'
-               ;; I renamed the api in new version of evil-nerd-commenter
-               (not  (evilnc-pure-comment-p (point))))) ; auto-complete in comment only
-      ;; only use company-ispell in comment when coding
-      nil)
-     (t
-      (apply orig-func args))))
+  (my-ensure 'evil-nerd-commenter)
+  (cond
+   ((and (derived-mode-p 'prog-mode)
+         (or (not (company-in-string-or-comment)) ; respect advice in `company-in-string-or-comment'
+             ;; I renamed the api in new version of evil-nerd-commenter
+             (not  (evilnc-pure-comment-p (point))))) ; auto-complete in comment only
+    ;; only use company-ispell in comment when coding
+    nil)
+   (t
+    (apply orig-func args))))
 (with-eval-after-load 'company-ispell
   (advice-add 'company-ispell-available :around #'my-company-ispell-available-hack))
 

@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-chinese.el --- Chinese setup  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-emms.el --- multimedia setup  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

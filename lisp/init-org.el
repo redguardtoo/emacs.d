@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-org.el --- org file management  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

@@ -1,6 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-essential.el --- essential setup  -*- lexical-binding: t -*-
 
-;; Like "init-misc.el", but this file is always loaded
+;;; Commentary:
 
 ;;; Code:
 
@@ -51,7 +51,7 @@ Text from START to END is narrowed with USE-INDIRECT-BUFFER flag."
                             'display)
         (narrow-to-region start end)
         (goto-char (point-min)))
-      (narrow-to-region start end)))
+    (narrow-to-region start end)))
 
 ;; @see https://www.reddit.com/r/emacs/comments/988paa/emacs_on_windows_seems_lagging/
 ;; speed up font rendering for special characters

@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-theme.el --- color theme  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

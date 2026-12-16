@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-gnus.el --- Gnus (email client)  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 
@@ -17,7 +19,7 @@
 ;; }}
 
 (defun my-gnus-group-list-subscribed-groups ()
- "List all subscribed groups with or without un-read messages."
+  "List all subscribed groups with or without un-read messages."
   (interactive)
   (gnus-group-list-all-groups 5))
 

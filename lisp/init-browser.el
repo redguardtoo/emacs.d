@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-browser.el --- internal browser  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 
@@ -11,7 +13,7 @@
          (encoded-keyword (url-hexify-string (setq my-browser-search-keyword keyword))))
     encoded-keyword))
 
-; {{ Search using external browser
+                                        ; {{ Search using external browser
 (setq browse-url-generic-program
       (cond
        (my-macos-p ; mac
@@ -36,7 +38,7 @@
                                 "%22"
                                 (if buffer-file-name
 									(concat "+filetype%3A" (file-name-extension buffer-file-name))
-									"")))
+								  "")))
     ;; stackoverflow.com
     (browse-url-generic (concat "https://www.duckduckgo.com/?q="
                                 keyword

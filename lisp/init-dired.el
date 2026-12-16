@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-dired.el --- dired (file manager)  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

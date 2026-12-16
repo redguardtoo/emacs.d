@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-python.el --- Python setup  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 

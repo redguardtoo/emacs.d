@@ -1,4 +1,6 @@
-;; -*- coding: utf-8; lexical-binding: t; -*-
+;;; init-yasnippet.el --- yasnippet(text completion)  -*- lexical-binding: t -*-
+
+;;; Commentary:
 
 ;;; Code:
 
