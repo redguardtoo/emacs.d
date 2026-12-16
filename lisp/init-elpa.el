@@ -347,6 +347,7 @@ If NO-REFRESH is nil, `package-refresh-contents' is called."
 (require-package 'package-lint) ; for package developer only
 (require-package 'ast-grep)
 (require-package 'macher)
+(require-package 'chirp) ; x.com client
 
 ;; magit sometime use packages which not released yet
 ;; so we place it at the end to make sure other packages are installed first
