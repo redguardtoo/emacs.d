@@ -75,12 +75,7 @@
 ;;
 ;;; Code:
 
-(if (not (featurep 'cl-lib))
-    (progn
-      (require 'cl)
-      ;; fix conflict name
-      (defalias 'cl-reduce 'reduce))
-  (require 'cl-lib))
+(require 'cl-lib)
 ;; (require 'json)?
 
 (defgroup keyfreq nil
@@ -164,8 +159,8 @@ Return a hash table where each entry has COMMAND as key and
 COUNTER as value."
   (let ((new-table (make-hash-table :test 'equal :size 128)))
     (maphash (lambda (k v)
-	       (puthash (cdr k) (+ (gethash (cdr k) new-table 0) v) new-table))
-	     table)
+	           (puthash (cdr k) (+ (gethash (cdr k) new-table 0) v) new-table))
+	         table)
     new-table))
 
 
@@ -176,9 +171,9 @@ COUNTER as value."
 
   (let ((new-table (make-hash-table :test 'equal :size 128)))
     (maphash (lambda (k v)
-	       (when (eq (car k) major-mode)
-		 (puthash (cdr k) (+ (gethash (cdr k) new-table 0) v) new-table)))
-	     table)
+	           (when (eq (car k) major-mode)
+		         (puthash (cdr k) (+ (gethash (cdr k) new-table 0) v) new-table)))
+	         table)
     new-table))
 
 
@@ -187,8 +182,8 @@ COUNTER as value."
 contained in the TABLE)."
   (let ((list))
     (maphash (lambda (k v)
-	       (add-to-list 'list (car k)))
-	     table)
+	           (add-to-list 'list (car k)))
+	         table)
     list))
 
 
@@ -212,16 +207,16 @@ which were used less then -LIMIT times will be added."
       ((< limit 0)
        (setq limit (- limit))
        (lambda (k v) (setq sum (+ sum v))
-	 (if (< v limit) (setq l (cons (cons k v) l)))))
+	     (if (< v limit) (setq l (cons (cons k v) l)))))
       (t
        (lambda (k v) (setq sum (+ sum v))
-	 (if (> v limit) (setq l (cons (cons k v) l))))))
+	     (if (> v limit) (setq l (cons (cons k v) l))))))
      table)
     (cons sum
-	  (cond
-	   ((equal reverse 'no-sort) l)
-	   (reverse (sort l (lambda (a b) (< (cdr a) (cdr b)))))
-	   (t       (sort l (lambda (a b) (> (cdr a) (cdr b)))))))))
+	      (cond
+	       ((equal reverse 'no-sort) l)
+	       (reverse (sort l (lambda (a b) (< (cdr a) (cdr b)))))
+	       (t       (sort l (lambda (a b) (> (cdr a) (cdr b)))))))))
 
 
 (defun keyfreq-format-list (list &optional func)
@@ -239,16 +234,16 @@ called, percentage usage and the command."
   (let* ((sum (car list))
          (max-len
           (cl-reduce (lambda (a b) (max a (length (symbol-name (car b)))))
-                  (cdr list)
-                  :initial-value 0)))
+                     (cdr list)
+                     :initial-value 0)))
     (mapconcat
      (cond
       ((not func) (lambda (e) (format "%7d  %s\n" (cdr e) (car e))))
       ((equal func t)
        (lambda (e) (format (concat "%7d  %6.2f%%  %- "
-                              (format "%d" max-len)
-                              "s %s\n")
-			   (cdr e) (/ (* 1e2 (cdr e)) sum) (car e)
+                                   (format "%d" max-len)
+                                   "s %s\n")
+			               (cdr e) (/ (* 1e2 (cdr e)) sum) (car e)
                            (ignore-errors (keyfreq-where-is (car e))))))
       ((equal func 'raw) (lambda (e) (format "%d %s\n" (cdr e) (car e))))
       (t (lambda (e) (funcall func (cdr e) (/ (* 1e2 (cdr e)) sum) (car e)))))
@@ -268,25 +263,25 @@ for that particular major mode only.
 With a universal argument, the major-mode of the current buffer
 is used as MAJOR-MODE-SYMBOL argument."
   (interactive (list (cond (current-prefix-arg major-mode)
-			   (t nil))))
+			               (t nil))))
 
   (let ((table (copy-hash-table keyfreq-table)))
     ;; Merge with the values in `keyfreq-file'
     (keyfreq-table-load table)
 
     (let* ((list (keyfreq-list
-		  (cond
-		   (major-mode-symbol (keyfreq-filter-major-mode table major-mode-symbol))
-		   (t (keyfreq-groups-major-modes table)))))
-	   (formatted-list (keyfreq-format-list list t)))
+		          (cond
+		           (major-mode-symbol (keyfreq-filter-major-mode table major-mode-symbol))
+		           (t (keyfreq-groups-major-modes table)))))
+	       (formatted-list (keyfreq-format-list list t)))
 
       ;; Display the table
       (display-message-or-buffer (concat (if major-mode-symbol
-					     (concat "For " (symbol-name major-mode))
-					   (concat "For all major modes"))
-					 ":\n\n"
-					 formatted-list)
-				 keyfreq-buffer)
+					                         (concat "For " (symbol-name major-mode))
+					                       (concat "For all major modes"))
+					                     ":\n\n"
+					                     formatted-list)
+				                 keyfreq-buffer)
       )))
 
 
@@ -295,30 +290,30 @@ is used as MAJOR-MODE-SYMBOL argument."
 
   (interactive
    (list (if buffer-file-name
-	     (read-file-name "Write HTML file: "
-			     nil nil nil nil)
-	   (read-file-name "Write HTML file: " default-directory
-			   (expand-file-name
-			    (file-name-nondirectory (buffer-name))
-			    default-directory)
-			   nil nil))
-	 (not current-prefix-arg)))
+	         (read-file-name "Write HTML file: "
+			                 nil nil nil nil)
+	       (read-file-name "Write HTML file: " default-directory
+			               (expand-file-name
+			                (file-name-nondirectory (buffer-name))
+			                default-directory)
+			               nil nil))
+	     (not current-prefix-arg)))
 
   (and confirm
        (file-exists-p filename)
        (or (y-or-n-p (format "File `%s' exists; overwrite? " filename))
-	   (error "Canceled")))
+	       (error "Canceled")))
 
   (let ((table (copy-hash-table keyfreq-table))
-	(htmltable (lambda (list)
-		     (insert "<table>\n")
-		     (insert "<thead><tr><th>Times</th><th>Percetage</th><th>Command</th></tr></thead>\n")
-		     (insert "<tbody>\n")
-		     (keyfreq-format-list list
-					  (lambda (count perc command)
-					    (insert (format "<tr><td>%d</td><td>%.2f%%</td><td>%s</td></tr>\n" count perc command))))
-		     (insert "</tbody>\n")
-		     (insert "</table>\n"))))
+	    (htmltable (lambda (list)
+		             (insert "<table>\n")
+		             (insert "<thead><tr><th>Times</th><th>Percetage</th><th>Command</th></tr></thead>\n")
+		             (insert "<tbody>\n")
+		             (keyfreq-format-list list
+					                      (lambda (count perc command)
+					                        (insert (format "<tr><td>%d</td><td>%.2f%%</td><td>%s</td></tr>\n" count perc command))))
+		             (insert "</tbody>\n")
+		             (insert "</table>\n"))))
 
     ;; Merge with the values in `keyfreq-file'
     (keyfreq-table-load table)
@@ -330,9 +325,9 @@ is used as MAJOR-MODE-SYMBOL argument."
       (insert "<li><a href=\"#all\">All major modes</a></li>\n")
       (mapc
        (lambda (major-mode-symbol)
-	 (insert (format "<li><a href=\"#%s\">%s</a></li>\n"
-			 (symbol-name major-mode-symbol)
-			 (symbol-name major-mode-symbol))))
+	     (insert (format "<li><a href=\"#%s\">%s</a></li>\n"
+			             (symbol-name major-mode-symbol)
+			             (symbol-name major-mode-symbol))))
        (keyfreq-used-major-modes table))
       (insert "</ul>\n")
 
@@ -341,10 +336,10 @@ is used as MAJOR-MODE-SYMBOL argument."
 
       (mapc
        (lambda (major-mode-symbol)
-	 (insert (format "<h2><a name=\"%s\">%s</a></h2>\n"
-			 (symbol-name major-mode-symbol)
-			 (symbol-name major-mode-symbol)))
-	 (funcall htmltable (keyfreq-list (keyfreq-filter-major-mode table major-mode-symbol))))
+	     (insert (format "<h2><a name=\"%s\">%s</a></h2>\n"
+			             (symbol-name major-mode-symbol)
+			             (symbol-name major-mode-symbol)))
+	     (funcall htmltable (keyfreq-list (keyfreq-filter-major-mode table major-mode-symbol))))
        (keyfreq-used-major-modes table))
 
       (insert "</body>\n</html>\n")
@@ -356,7 +351,7 @@ is used as MAJOR-MODE-SYMBOL argument."
   "Return a JSON representation of the table of frequencies."
   (require 'json)
   (let ((commands-indexes (make-hash-table :test 'equal :size 128))
-	commands-list frequencies-matrix i)
+	    commands-list frequencies-matrix i)
 
     ;; Build the "commands" property of the JSON object.
     (setq i 0)
@@ -372,17 +367,17 @@ is used as MAJOR-MODE-SYMBOL argument."
     (mapc
      (lambda (major-mode-symbol)
        (let ((cmd-count-pairs '()))
-	 (keyfreq-format-list (keyfreq-list (keyfreq-filter-major-mode table major-mode-symbol))
-			      (lambda (count perc command)
-				(add-to-list 'cmd-count-pairs (gethash command commands-indexes) t)
-				(add-to-list 'cmd-count-pairs count t)))
-	 (add-to-list 'frequencies-matrix major-mode-symbol t)
-	 (add-to-list 'frequencies-matrix (append cmd-count-pairs nil) t)))
+	     (keyfreq-format-list (keyfreq-list (keyfreq-filter-major-mode table major-mode-symbol))
+			                  (lambda (count perc command)
+				                (add-to-list 'cmd-count-pairs (gethash command commands-indexes) t)
+				                (add-to-list 'cmd-count-pairs count t)))
+	     (add-to-list 'frequencies-matrix major-mode-symbol t)
+	     (add-to-list 'frequencies-matrix (append cmd-count-pairs nil) t)))
      (keyfreq-used-major-modes table))
 
     (json-encode `((:format . 1)
-		   (:commands . ,commands-list)
-		   (:frequencies . ,frequencies-matrix)))))
+		           (:commands . ,commands-list)
+		           (:frequencies . ,frequencies-matrix)))))
 
 
 (defun keyfreq-json (filename &optional confirm)
@@ -390,19 +385,19 @@ is used as MAJOR-MODE-SYMBOL argument."
 
   (interactive
    (list (if buffer-file-name
-	     (read-file-name "Write JSON file: "
-			     nil nil nil nil)
-	   (read-file-name "Write JSON file: " default-directory
-			   (expand-file-name
-			    (file-name-nondirectory (buffer-name))
-			    default-directory)
-			   nil nil))
-	 (not current-prefix-arg)))
+	         (read-file-name "Write JSON file: "
+			                 nil nil nil nil)
+	       (read-file-name "Write JSON file: " default-directory
+			               (expand-file-name
+			                (file-name-nondirectory (buffer-name))
+			                default-directory)
+			               nil nil))
+	     (not current-prefix-arg)))
 
   (and confirm
        (file-exists-p filename)
        (or (y-or-n-p (format "File `%s' exists; overwrite? " filename))
-	   (error "Canceled")))
+	       (error "Canceled")))
 
   (let ((table (copy-hash-table keyfreq-table)))
 
@@ -425,31 +420,31 @@ is used as MAJOR-MODE-SYMBOL argument."
       (keyfreq-file-claim-lock)
       ;; Check that we have the lock
       (if (eq (keyfreq-file-owner) (emacs-pid))
-	  (unwind-protect
-	      ;; if the file exists just delete it
-	      (if (file-exists-p keyfreq-file)
-		  (delete-file keyfreq-file))
-	    ;; Release the lock.
-	    (keyfreq-file-release-lock))))))
+	      (unwind-protect
+	          ;; if the file exists just delete it
+	          (if (file-exists-p keyfreq-file)
+		          (delete-file keyfreq-file))
+	        ;; Release the lock.
+	        (keyfreq-file-release-lock))))))
 
 
 (defun keyfreq-file-owner ()
   "Return the PID of the Emacs process that owns the table file lock file."
   (let (owner)
     (and (file-exists-p keyfreq-file-lock)
-	 (ignore-errors
-	   (with-temp-buffer
-	     (insert-file-contents-literally keyfreq-file-lock)
-	     (goto-char (point-min))
-	     (setq owner (read (current-buffer)))
-	     (integerp owner)))
-	 owner)))
+	     (ignore-errors
+	       (with-temp-buffer
+	         (insert-file-contents-literally keyfreq-file-lock)
+	         (goto-char (point-min))
+	         (setq owner (read (current-buffer)))
+	         (integerp owner)))
+	     owner)))
 
 
 (defun keyfreq-file-claim-lock ()
   (ignore-errors
     (write-region (number-to-string (emacs-pid)) nil
-		  keyfreq-file-lock nil 'nomessage nil 'excl)))
+		          keyfreq-file-lock nil 'nomessage nil 'excl)))
 
 
 (defun keyfreq-file-release-lock ()
@@ -462,8 +457,8 @@ is used as MAJOR-MODE-SYMBOL argument."
   (if (file-exists-p keyfreq-file-lock)
       ;; If the process which has the lock does not exist
       (if (not (memql (keyfreq-file-owner) (list-system-processes)))
-	  ;; Delete the lock
-	  (delete-file keyfreq-file-lock)))
+	      ;; Delete the lock
+	      (delete-file keyfreq-file-lock)))
   ;; Check again the lock existence (just in case...)
   (not (file-exists-p keyfreq-file-lock)))
 
@@ -479,47 +474,47 @@ does nothing if the table cannot be saved."
 
   ;; Avoid adding nothing to the file
   (if (> (hash-table-count table) 0)
-    (let (done)
-      ;; Check that the lock file doesn't exist
-      (while (not done)
-	(when (keyfreq-file-is-unlocked)
-	  ;; Lock the file
-	  (keyfreq-file-claim-lock)
+      (let (done)
+        ;; Check that the lock file doesn't exist
+        (while (not done)
+	      (when (keyfreq-file-is-unlocked)
+	        ;; Lock the file
+	        (keyfreq-file-claim-lock)
 
-	  ;; Check that we have the lock
-	  (if (eq (keyfreq-file-owner) (emacs-pid))
-	      (unwind-protect
-		  (progn
-		    ;; Load values and merge them with the current keyfreq-table
-		    (keyfreq-table-load table)
+	        ;; Check that we have the lock
+	        (if (eq (keyfreq-file-owner) (emacs-pid))
+	            (unwind-protect
+		            (progn
+		              ;; Load values and merge them with the current keyfreq-table
+		              (keyfreq-table-load table)
 
-		    ;; Write the new frequencies
-		    (with-temp-file keyfreq-file
-		      (let ((l (cdr (keyfreq-list table 'no-sort))))
-			(insert "(")
-			(dolist (item l)
-			  (prin1 item (current-buffer))
-			  ;; Easy for git to track if every command is
-			  ;; one line
-			  (insert "\n"))
-			(insert ")"))))
+		              ;; Write the new frequencies
+		              (with-temp-file keyfreq-file
+		                (let ((l (cdr (keyfreq-list table 'no-sort))))
+			              (insert "(")
+			              (dolist (item l)
+			                (prin1 item (current-buffer))
+			                ;; Easy for git to track if every command is
+			                ;; one line
+			                (insert "\n"))
+			              (insert ")"))))
 
-		;; Reset the hash table, enable the 'done' flag, and
-		;; release the lock.
-		(clrhash table)
-		(setq done t)
-		(keyfreq-file-release-lock))))
+		          ;; Reset the hash table, enable the 'done' flag, and
+		          ;; release the lock.
+		          (clrhash table)
+		          (setq done t)
+		          (keyfreq-file-release-lock))))
 
-	(if (and (not done) mustsave)
-	    ;; If we must save the file right now, we'll just keep
-	    ;; trying until we can get the lock.  So we can sleep some
-	    ;; milliseconds for the next while-loop cycle.
-	    (sleep-for 0.1)
-	  ;; If we can wait to the next timer's timeout, just enable
-	  ;; the 'done' flag to break the while-loop.
-	  (setq done t))
+	      (if (and (not done) mustsave)
+	          ;; If we must save the file right now, we'll just keep
+	          ;; trying until we can get the lock.  So we can sleep some
+	          ;; milliseconds for the next while-loop cycle.
+	          (sleep-for 0.1)
+	        ;; If we can wait to the next timer's timeout, just enable
+	        ;; the 'done' flag to break the while-loop.
+	        (setq done t))
 
-	))))
+	      ))))
 
 
 (defun keyfreq-table-load (table)
@@ -530,17 +525,17 @@ The table is not reset, so the values are appended to the table."
   (if (file-exists-p keyfreq-file)
       ;; Load sexp
       (let ((l (with-temp-buffer
-		 (insert-file-contents keyfreq-file)
-		 (goto-char (point-min))
-		 (read (current-buffer)))))
+		         (insert-file-contents keyfreq-file)
+		         (goto-char (point-min))
+		         (read (current-buffer)))))
 
-	;; Add the values in the table
-	(while (and (listp l) l)
-	  (if (listp (car l))
-          (unless (keyfreq-match-p (cdr (caar l)))
-            (puthash (caar l) (+ (gethash (caar l) table 0) (cdar l)) table)))
-	  (setq l (cdr l)))
-	)))
+	    ;; Add the values in the table
+	    (while (and (listp l) l)
+	      (if (listp (car l))
+              (unless (keyfreq-match-p (cdr (caar l)))
+                (puthash (caar l) (+ (gethash (caar l) table 0) (cdar l)) table)))
+	      (setq l (cdr l)))
+	    )))
 
 
 ;;;###autoload
@@ -560,10 +555,10 @@ and when emacs is killed."
 
   (if keyfreq-autosave-mode
       (progn
-	(setq keyfreq-autosave--timer
-	      (run-at-time t keyfreq-autosave-timeout
-			   'keyfreq-autosave--do))
-	(add-hook 'kill-emacs-hook 'keyfreq-mustsave--do))
+	    (setq keyfreq-autosave--timer
+	          (run-at-time t keyfreq-autosave-timeout
+			               'keyfreq-autosave--do))
+	    (add-hook 'kill-emacs-hook 'keyfreq-mustsave--do))
     (keyfreq-mustsave--do)
     (remove-hook 'kill-emacs-hook 'keyfreq-mustsave--do)))
 
