@@ -10,24 +10,39 @@
 (defvar my-extra-mode-line-info '()
   "Extra info displayed at the end of the mode line.")
 
+(defvar display-time-default-load-average)
+(defvar display-time-mail-function)
+
+(defvar my-mode-line-coding-cache (make-hash-table :test #'eq))
+
+(defun my-mode-line-coding-string ()
+  "Return encoding in mode line."
+  (let ((cs buffer-file-coding-system))
+    (or (gethash cs my-mode-line-coding-cache)
+        (puthash cs
+                 (let ((sys (coding-system-plist cs)))
+                   (format " %s "
+                           (if (memq (plist-get sys :category)
+                                     '(coding-category-undecided coding-category-utf-8))
+                               "UTF-8"
+                             (upcase (symbol-name (plist-get sys :name))))))
+                 my-mode-line-coding-cache))))
+
 (setq-default
  mode-line-format
  '("%b" ;; the buffer name
 
-   (:eval " (%l,%C) ")
+   " (%l,%C) "
 
    "["
 
-   ;; major mode, please note "%m" is legacy format since emacs 28
-   (:eval (format "%s" (if (consp mode-name) (car mode-name) mode-name)))
+   ;; major mode
+   mode-name
+
+   mode-line-process
 
    ;; buffer file encoding
-   (:eval (let ((sys (coding-system-plist buffer-file-coding-system)))
-            (format " %s "
-                    (if (memq (plist-get sys :category)
-                              '(coding-category-undecided coding-category-utf-8))
-                        "UTF-8"
-                      (upcase (symbol-name (plist-get sys :name)))))))
+   (:eval (my-mode-line-coding-string))
 
    (:eval (propertize (concat (if overwrite-mode "O" "I")
                               (and (buffer-modified-p) "M")
@@ -38,9 +53,9 @@
    "] "
 
    ;; `org-timer-set-timer' uses it
-   (:eval mode-line-misc-info)
+   mode-line-misc-info
 
-   (:eval my-extra-mode-line-info)
+   my-extra-mode-line-info
 
    mode-line-end-spaces))
 
