@@ -32,7 +32,8 @@
             (daemonp)
             my-lightweight-mode-p
             noninteractive)
-    (package-initialize)))
+    (let ((warning-inhibit-types '((files missing-lexbind-cookie))))
+      (package-initialize))))
 
 (my-initialize-package)
 
