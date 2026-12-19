@@ -64,7 +64,8 @@
           (append
            (delq nil
                  (mapcar (lambda (dir)
-                           (unless (string-match "^\\." dir)
+                           (when (and (not (string-match "^\\." dir))
+                                      (file-directory-p dir))
                              (expand-file-name dir)))
                          (directory-files lisp-dir)))
            load-path))))
