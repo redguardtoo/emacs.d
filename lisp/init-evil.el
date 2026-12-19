@@ -677,13 +677,7 @@ COUNT, BEG, END, TYPE is used.  If INCLUSIVE is t, the text object is inclusive.
   "kk" 'scroll-other-window-up
   "hh" 'my-random-favorite-color-theme
   "lt" 'my-load-theme
-  "yy" (lambda ()
-         (interactive)
-         (cond
-          ((display-graphic-p)
-           (call-interactively #'my-hydra-zoom/body))
-          (t
-           (message "#'my-hydra-zoom/body only usable in GUI emacs."))))
+  "yy" 'my-hydra-zoom/body
   "ii" 'my-toggle-indentation
   "g" 'my-hydra-git/body)
 
