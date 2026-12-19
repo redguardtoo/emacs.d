@@ -24,14 +24,6 @@
   ;; - You can use the new `package-quickstart' so activation of packages
   ;;   does not need to pay attention to `package-load-list' or
   ;;   `package-user-dir' any more.
-  ;; "package-quickstart.el" converts path in `load-path' into
-  ;; os dependent path, make it impossible to share same emacs.d between
-  ;; Windows and Cygwin.
-  (unless (or my-win64-p my-cygwin-p)
-    ;; you need run `M-x package-quickstart-refresh' at least once
-    ;; to generate file "package-quickstart.el'.
-    ;; It contains the `autoload' statements for all packages.
-    (setq package-quickstart t))
 
   ;; esup need call `package-initialize'
   ;; @see https://github.com/jschaf/esup/issues/84

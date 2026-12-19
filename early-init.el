@@ -51,5 +51,11 @@
         (horizontal-scroll-bars)
         (vertical-scroll-bars)))
 
+(unless (memq system-type '(windows-nt cygwin))
+  (setq package-quickstart t)
+  (setq package-quickstart-file
+        (expand-file-name
+         (format "package-quickstart-%d.el" emacs-major-version)
+         user-emacs-directory)))
 (provide 'early-init)
 ;;; early-init.el ends here
