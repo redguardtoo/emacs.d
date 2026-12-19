@@ -44,7 +44,7 @@
   (my-dired-support-program (my-guess-media-player-path)
                             (my-file-extensions-to-regexp my-media-file-extensions))
 
-  (my-dired-support-program (if my-linux-p "open")
+  (my-dired-support-program (if my-linux-p "xdg-open" "open")
                             (my-file-extensions-to-regexp '("pdf"
                                                             "pdf.gz"
                                                             "dvi"
@@ -170,7 +170,7 @@ If N is not nil, only list directories in current project."
   (defun my-media-player-subtitle-option (subtitle directory)
     "Return media player option from SUBTITLE under DIRECTORY."
     (or (when subtitle
-          (let* ((vobsub-p (string-match "\.sub$" subtitle))
+          (let* ((vobsub-p (string-match "\\.sub$" subtitle))
                  (opt (if vobsub-p "-vobsub" "-sub"))
                  (basename (file-name-base subtitle)))
             (format "%s \"%s/%s\""
@@ -265,12 +265,12 @@ If SEARCH-IN-DIR is t, try to find the subtitle by searching in directory."
     (let* ((command (nth 0 args))
            (arg (nth 1 args))
            (file-list (nth 2 args))
-           (first-file (file-truename (and file-list (car file-list)))))
+           (first-file (if file-list (file-truename (car file-list)))))
       (ignore command)
       (ignore arg)
       (cond
        ;; play dvd directory
-       ((file-directory-p first-file)
+       ((and first-file (file-directory-p first-file))
         (async-shell-command (format "%s -dvd-device %s dvd://1 dvd://2 dvd://3 dvd://4 dvd://1 dvd://5 dvd://6 dvd://7 dvd://8 dvd://9"
                                      (my-guess-media-player-path)
                                      first-file)))

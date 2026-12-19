@@ -51,7 +51,7 @@ In that case, insert the number."
   ;; @see https://github.com/company-mode/company-mode/issues/348
   (company-prescient-mode)
 
-  (push 'company-cmake company-backends)
+  (add-to-list 'company-backends 'company-cmake)
   ;; can't work with TRAMP
   (setq company-backends (delete 'company-ropemacs company-backends))
 
@@ -143,7 +143,7 @@ ORIG-FUNC and ARGS are used."
     (setq company-backends (delete 'company-ispell company-backends))
     (message "company-ispell disabled"))
    (t
-    (push 'company-ispell company-backends)
+    (add-to-list 'company-backends 'company-ispell)
     (message "company-ispell enabled!"))))
 
 (with-eval-after-load 'ispell
@@ -156,7 +156,7 @@ ORIG-FUNC and ARGS are used."
   "Make sure ispell backend is loaded and set up."
   (when (boundp 'company-backends)
     (make-local-variable 'company-backends)
-    (push 'company-ispell company-backends)
+    (add-to-list 'company-backends 'company-ispell)
 
     (cond
      ;; @see https://github.com/redguardtoo/emacs.d/issues/473

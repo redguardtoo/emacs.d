@@ -31,7 +31,8 @@
   (cond
    ((memq major-mode '(js2-mode))
     (js2-print-json-path hardcoded-array-index))
-   (t
+
+   (buffer-file-name
     (let* ((cur-pos (point))
            (str (my-buffer-str)))
       (when (string= "json" (file-name-extension buffer-file-name))

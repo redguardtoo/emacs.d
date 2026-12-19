@@ -1283,7 +1283,8 @@ If N is 2, list files in my recent 20 commits."
   (my-ensure 'project)
   (recentf-mode 1)
   (let* ((files recentf-list)
-         hint)
+         hint
+         f)
     (cond
      ((eq n 1)
       (let* ((root (ffip-project-root))

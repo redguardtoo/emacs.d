@@ -218,7 +218,7 @@ If USE-INDIRECT-BUFFER is t, use `indirect-buffer' to hold widen content."
     (when file
       ;; double check file name extension
       (unless (equal (file-name-extension file) "el")
-        (setq file (concat (file-name-base file) ".el")))
+        (setq file (concat (file-name-sans-extension file) ".el")))
 
       (when (file-exists-p file)
         (setq can-save-p

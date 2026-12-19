@@ -85,10 +85,11 @@
     (if (string-match "^Subject: \\(.+\\)" str)
         (setq rlt (match-string 1 str)))
     ;; clean the timestamp at the end of subject
-    (setq rlt (replace-regexp-in-string "[ 0-9_.'/-]+$" "" rlt))
-    (setq rlt (replace-regexp-in-string "'s " " " rlt))
-    (setq rlt (replace-regexp-in-string "[ ,_'/-]+" "-" rlt))
-    rlt))
+    (when rlt
+      (setq rlt (replace-regexp-in-string "[ 0-9_.'/-]+$" "" rlt))
+      (setq rlt (replace-regexp-in-string "'s " " " rlt))
+      (setq rlt (replace-regexp-in-string "[ ,_'/-]+" "-" rlt))
+      rlt)))
 
 (defun my-browser-download-rss-stream ()
   "Download rss stream."
@@ -107,7 +108,7 @@
 
 (with-eval-after-load 'eww
   (define-key eww-mode-map (kbd "f") #'eww-lnum-follow)
-  (define-key eww-mode-map (kbd "f") #'eww-lnum-universal))
+  (define-key eww-mode-map (kbd "F") #'eww-lnum-universal))
 
 (provide 'init-browser)
 ;;; init-browser.el ends here

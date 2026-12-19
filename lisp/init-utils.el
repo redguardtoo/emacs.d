@@ -130,7 +130,7 @@ Then replace the region or buffer with cli output."
 
 (defun my-select-from-kill-ring (fn)
   "Browse `kill-ring' with `completing-read' and call FN on selected item."
-  (interactive "P")
+  (interactive)
   (let* ((vertico-sort-function nil)
          (candidates (cl-remove-if
                       (lambda (s)
@@ -730,14 +730,15 @@ This function is written in pure Lisp and slow."
   "Convert file EXTENSIONS to one regex."
   (concat "\\." (regexp-opt extensions t) "$"))
 
+(defvar my-test-binary-file-regexp
+  (my-file-extensions-to-regexp (append my-media-file-extensions
+                                        my-image-file-extensions
+                                        '("pyim" "recentf")))
+  "Regex to test binary file.")
+
 (defun my-binary-file-p (file)
   "Test if it's binary FILE."
-  (let* ((other-exts '("pyim" "recentf"))
-         (exts (append my-media-file-extensions
-                       my-image-file-extensions
-                       other-exts))
-         (regexp (my-file-extensions-to-regexp exts)))
-    (string-match regexp file)))
+  (string-match my-test-binary-file-regexp file))
 
 (defun my-strip-path (path strip-count)
   "Strip PATH with STRIP-COUNT."

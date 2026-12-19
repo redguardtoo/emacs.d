@@ -62,7 +62,7 @@
                   ((eq git-gutter:vcs-type 'svn)
                    "PREV")
                   (filename
-                   (concat (shell-command-to-string cmd) "^"))
+                   (concat (string-trim (shell-command-to-string cmd)) "^"))
                   (t
                    "HEAD^"))))
     (git-gutter:set-start-revision parent)

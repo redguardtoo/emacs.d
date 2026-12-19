@@ -18,28 +18,28 @@
 (with-eval-after-load 'evil-surround
   (defun my-evil-surround-org-mode-hook-setup ()
     "Set up Evil Surround for Org."
-    (push '(?\[ . ("[[" . "]]")) evil-surround-pairs-alist)
-    (push '(?= . ("=" . "=")) evil-surround-pairs-alist))
+    (add-to-list 'evil-surround-pairs-alist '(?\[ . ("[[" . "]]")))
+    (add-to-list 'evil-surround-pairs-alist '(?= . ("=" . "=")) ))
   (add-hook 'org-mode-hook #'my-evil-surround-org-mode-hook-setup)
   (defun my-evil-surround-prog-mode-hook-setup ()
     "Set up surround shortcuts."
     (cond
      ((memq major-mode '(sh-mode))
-      (push '(?$ . ("$(" . ")")) evil-surround-pairs-alist))
+      (add-to-list 'evil-surround-pairs-alist '(?$ . ("$(" . ")"))))
      (t
-      (push '(?$ . ("${" . "}")) evil-surround-pairs-alist)))
+      (add-to-list 'evil-surround-pairs-alist '(?$ . ("${" . "}")))))
 
     (when (memq major-mode '(emacs-lisp-mode))
-      (push '(?\( . ("( " . ")")) evil-surround-pairs-alist)
-      (push '(?` . ("`" . "'")) evil-surround-pairs-alist))
+      (add-to-list 'evil-surround-pairs-alist '(?\( . ("( " . ")")))
+      (add-to-list 'evil-surround-pairs-alist '(?` . ("`" . "'"))))
 
     (when (or (derived-mode-p 'js-mode)
               (memq major-mode '(typescript-mode web-mode)))
-      (push '(?j . ("JSON.stringify(" . ")")) evil-surround-pairs-alist)
-      (push '(?> . ("(e) => " . "(e)")) evil-surround-pairs-alist))
+      (add-to-list 'evil-surround-pairs-alist '(?j . ("JSON.stringify(" . ")")))
+      (add-to-list 'evil-surround-pairs-alist '(?> . ("(e) => " . "(e)"))))
 
     ;; generic
-    (push '(?/ . ("/" . "/")) evil-surround-pairs-alist))
+    (add-to-list 'evil-surround-pairs-alist '(?/ . ("/" . "/"))))
   (add-hook 'prog-mode-hook #'my-evil-surround-prog-mode-hook-setup))
 ;; }}
 
@@ -677,7 +677,13 @@ COUNT, BEG, END, TYPE is used.  If INCLUSIVE is t, the text object is inclusive.
   "kk" 'scroll-other-window-up
   "hh" 'my-random-favorite-color-theme
   "lt" 'my-load-theme
-  "yy" 'my-hydra-zoom/body
+  "yy" (lambda ()
+         (interactive)
+         (cond
+          ((display-graphic-p)
+           (call-interactively #'my-hydra-zoom/body))
+          (t
+           (message "#'my-hydra-zoom/body only usable in GUI emacs."))))
   "ii" 'my-toggle-indentation
   "g" 'my-hydra-git/body)
 

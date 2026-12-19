@@ -28,11 +28,15 @@
 ;; - aspell is very stable and easy to install
 ;; - looks Kevin Atkinson still get some road map for aspell:
 ;; @see http://lists.gnu.org/archive/html/aspell-announce/2011-09/msg00000.html
+(defvar my-ispell-program-help nil
+  "Help of ispell program.")
+
 (defun my-detect-ispell-args (&optional run-together)
   "If RUN-TOGETHER is true, spell check the CamelCase words.
 RUN-TOGETHER makes aspell less capable to find plain English typo.
 So it should be used in `prog-mode-hook' only."
-  (let* (args)
+  (let* (args
+         aspell-help)
     (when ispell-program-name
       (cond
        ;; use aspell
@@ -44,11 +48,12 @@ So it should be used in `prog-mode-hook' only."
         ;; The algorithm is not precise.
         ;; Run `echo tasteTableConfig | aspell --lang=en_US -C --run-together-limit=16  --encoding=utf-8 -a` in shell.
         (when run-together
+          (unless my-ispell-program-help
+            (setq my-ispell-program-help (shell-command-to-string (concat ispell-program-name " --help"))))
           (cond
            ;; Kevin Atkinson said now aspell supports camel case directly
            ;; https://github.com/redguardtoo/emacs.d/issues/796
-           ((string-match "--.*camel-case"
-                          (shell-command-to-string (concat ispell-program-name " --help")))
+           ((string-match "--.*camel-case" my-ispell-program-help)
             (setq args (append args '("--camel-case"))))
 
            ;; old aspell uses "--run-together". Please note we are not dependent on this option
