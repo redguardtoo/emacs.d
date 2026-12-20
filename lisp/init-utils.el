@@ -26,12 +26,13 @@
 
 (defun my-file-exists-p (file)
   "Detect if a local or remote FILE exists."
-  (my-ensure 'tramp)
   (cond
-   ((tramp-tramp-file-p file)
-    (when (process-live-p
-           (tramp-get-connection-process
-            (tramp-dissect-file-name file)))
+   ((file-remote-p file)
+    (my-ensure 'tramp)
+    (when (and (tramp-tramp-file-p file)
+               (process-live-p
+                (tramp-get-connection-process
+                 (tramp-dissect-file-name file))))
       (file-exists-p file)))
 
    (t
@@ -191,8 +192,8 @@ If HINT is empty, use symbol at point."
 
 (defun my-buffer-too-big-p ()
   "Test if current buffer is too big."
-  ;; 5000 lines
-  (> (buffer-size) (* 5000 80)))
+  ;; 10000 lines
+  (> (buffer-size) (* 10000 120)))
 
 (defun my-file-too-big-p (file)
   "Test if FILE is too big."

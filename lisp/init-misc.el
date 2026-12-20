@@ -1191,36 +1191,43 @@ MATCH is optional tag match."
     (when (my-should-use-minimum-resource)
       (font-lock-mode -1)))
 
-  (add-hook 'after-save-hook #'my-save-run-function nil t)
+  (cond
+   ((my-should-use-minimum-resource)
+    (font-lock-mode -1))
 
-  (my-company-ispell-setup)
+   ((my-buffer-too-big-p)
+    (font-lock-mode -1))
 
-  (hs-minor-mode 1) ; hide&show  code block
+   (t
+    (hs-minor-mode 1) ; hide&show  code block
+    (my-company-ispell-setup)
+    (unless (my-buffer-file-temp-p)
+      ;;  trim spaces from end of changed line
+      (ws-butler-mode 1)
+      (unless (featurep 'esup-child)
+        ;; users can activate flymake or flycheck here
+        ;; (flymake-mode 1)
+        (unless my-disable-wucuo
+          (my-ensure 'wucuo)
+          (setq-local ispell-extra-args (my-detect-ispell-args t))
+          (wucuo-start)))
 
-  (unless (my-buffer-file-temp-p)
-    ;;  trim spaces from end of changed line
-    (ws-butler-mode 1)
+      ;; `fic-mode' has performance issue on 5000 line C++, use `consult-line' instead
 
-    (unless (featurep 'esup-child)
-      ;; users can activate flymake or flycheck here
-      ;; (flymake-mode 1)
-      (unless my-disable-wucuo
-        (my-ensure 'wucuo)
-        (setq-local ispell-extra-args (my-detect-ispell-args t))
-        (wucuo-start)))
+      ;; don't spell check double words
+      (setq-local wucuo-flyspell-check-doublon nil)
 
-    ;; fic-mode has performance issue on 5000 line C++, use `consult-line' instead
+      ;; eldoc, show API doc in minibuffer echo area
+      ;; (turn-on-eldoc-mode)
 
-    ;; don't spell check double words
-    (setq-local wucuo-flyspell-check-doublon nil)
+      ;; show trailing spaces in a programming mod
+      (setq show-trailing-whitespace t))
+
     ;; @see http://emacsredux.com/blog/2013/04/21/camelcase-aware-editing/
     (unless (derived-mode-p 'js2-mode)
-      (subword-mode 1))
+      (subword-mode 1))))
 
-    ;; eldoc, show API doc in minibuffer echo area
-    ;; (turn-on-eldoc-mode)
-    ;; show trailing spaces in a programming mod
-    (setq show-trailing-whitespace t)))
+  (add-hook 'after-save-hook #'my-save-run-function nil t))
 (add-hook 'prog-mode-hook #'my-generic-prog-mode-hook-setup)
 
 ;; {{ lua
