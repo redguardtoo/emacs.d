@@ -4,13 +4,13 @@
 
 ;;; Code:
 
-(local-require 'keyfreq)
 
-(defun turnon-keyfreq-mode ()
+(defun my-turn-on-keyfreq-mode ()
   "Turn on keyfreq."
   (interactive)
   ;; Fire up keyfreq a few seconds later to start up emacs faster
   (my-run-with-idle-timer 4 (lambda ()
+                              (local-require 'keyfreq)
                               (keyfreq-mode 1)
                               (keyfreq-autosave-mode 1))))
 
@@ -67,7 +67,7 @@
           smarter-move-beginning-of-line
           suspend-frame
           term-send-raw
-          turnon-keyfreq-mode
+          my-turn-on-keyfreq-mode
           typescript-insert-and-indent
           undefined ;; lambda function
           wgrep-finish-edit
@@ -107,8 +107,7 @@
 ;; It's recommended to use `keyfreq-mode' (could be in "~/.custom.el").
 ;; It's reported keyfreq is not compatible with `latex-mode'
 ;; @see https://github.com/redguardtoo/emacs.d/issues/767
-;; (turnon-keyfreq-mode)
+;; (my-turn-on-keyfreq-mode)
 
-(provide 'init-keyfreq)
 (provide 'init-keyfreq)
 ;;; init-keyfreq.el ends here
