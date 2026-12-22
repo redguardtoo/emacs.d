@@ -21,14 +21,10 @@
 ;; You should have received a copy of the GNU General Public License
 ;; along with this program.  If not, see <http://gnu.org/licences/>.
 
-(eval-and-compile
-  (when (version< emacs-version "29.1")
-    (error "session.el requires GNU Emacs 29.1 or later")))
-
 ;;; Commentary:
 
 ;; When you start Emacs, package Session restores various variables (e.g.,
-;; input histories) from your last session.  It also provides a menu
+;; input histories) from your last session.
 ;; containing recently changed/visited files and restores the places (e.g.,
 ;; point) of such a file when you revisit it.
 
@@ -118,13 +114,10 @@
 
 (require 'custom)
 (require 'cl-lib)
-(require 'easymenu)
 (require 'ring)
 
 ;; GNU Emacs 29+ only; no XEmacs compatibility layer is retained.
 
-(eval-when-compile
-  (defvar menu-bar-files-menu))
 
 
 
@@ -171,65 +164,15 @@ with element.  To enable, include
  * `de-saveplace' to de-install package saveplace (is redundant),
  * `session' to load and save the session file,
  * `places' to store and use places for files/buffers,
- * `keys' to setup the default key and mouse bindings,
- * `menus' to setup the menus."
+ * `keys' to setup the default key bindings."
   :group 'session-miscellaneous
   :type '(choice (const :tag "All" t)
-		         (set :value (de-saveplace session places keys menus)
+		         (set :value (de-saveplace session places keys)
 		              (const :tag "De-install saveplace" de-saveplace)
 		              (const :tag "Load/Save Session" session)
 		              (const :tag "Store/Use Places" places)
-		              (const :tag "Setup Key/Mouse Bindings" keys)
-		              (const :tag "Setup Menus" menus))))
+		              (const :tag "Setup Key Bindings" keys))))
 
-
-;;;===========================================================================
-;;;  User Options and Configuration: Menu
-;;;===========================================================================
-
-(defcustom session-menu-max-size 36
-  "*Max number of entries which may appear in the session menus."
-  :group 'session-miscellaneous
-  :type 'integer)
-
-(defcustom session-yank-menu-binding
-  nil
-  "*Mouse binding where `session-popup-yank-menu' is bound to."
-  :group 'session-miscellaneous
-  :type 'sexp)				; (choice (nil key-binding))
-
-(defcustom session-file-menu-max-string 50
-  "*Maximum displayed length of file names in the File menu.
-An integer sets the maximum length.  A cons cell (MAX . NAME-THRESHOLD)
-reduces MAX when the current buffer name exceeds NAME-THRESHOLD."
-  :group 'session-miscellaneous
-  :type '(choice (cons (integer :tag "Max. length" 50)
-		               (integer :tag "Name threshold" 20))
-		         (integer 50)))
-
-(defcustom session-edit-menu-max-string 50
-  "*Maximum displayed length of entries in Session's kill-ring menu.
-See also `session-compact-yank-gap-regexp'."
-  :group 'session-miscellaneous
-  :type 'integer)
-
-(defcustom session-compact-yank-gap-regexp "\\(\n\\|[ \t][ \t][ \t]\\)[ \t\n]*"
-  "*Regexp used when trying to find a gap in a long compact string.
-If non-nil, leading and trailing whitespaces are not shown, and we try
-to find a gap consisting matched by this regexp if we have to split the
-string according to `session-edit-menu-max-string'.
-
-This option controls how long kill-ring entries are abbreviated in the menu."
-  :group 'session-miscellaneous
-  :type 'string)
-
-(defcustom session-menu-permanent-string " *"
-  "*Marker for permanent files in menu \"File >> Open...recently changed\".
-A file can set as permanent with prefix argument 3 for a command in
-`session-kill-buffer-commands'.  It can be set as non-permanent with
-prefix argument -1."
-  :group 'session-miscellaneous
-  :type 'string)
 
 ;; TODO: not quite sure whehter this is needed anymore - and if whether
 ;; it is the best way to exclude certain files.  Other options are:
@@ -242,24 +185,14 @@ not exclude any file."
   :group 'session-miscellaneous
   :type '(choice (const nil) regexp))
 
-(defvar session-menu-accelerator-support
-  (and (featurep 'menu-accelerator-support)
-       (fboundp 'submenu-generate-accelerator-spec)
-       'submenu-generate-accelerator-spec)
-  "Function to generate menu accelerators, or nil if not supported.")
-
 ;; calling `abbrev-file-name' on remote files opens the connection!
 
 (defvar session-abbrev-inhibit-function 'file-remote-p
   "Function used to determine whether to abbreviate a file name.
 A file name is not abbreviated and no buffer information is shown in the
-file menus if this function returns non-nil when called with the file name.
+file names if this function returns non-nil when called with the file name.
 If the value is not a function, it directly determines whether to abbreviate
 a file name.")
-
-(defvar session-directory-sep-char    ; directory-sep-char is not set
-  (if (memq system-type '(ms-dos windows-nt)) ?\\ ?\/)
-  "Directory separator character for session menus.")
 
 (defvar session-save-file-coding-system 'utf-8
   "Coding system to use when writing `session-save-file' if non-nil.")
@@ -566,8 +499,6 @@ See `session-buffer-check-function'."
   :type '(choice (const nil) regexp))
 
 
-
-
 ;;;;##########################################################################
 ;;;;  Store buffer places and local variables, change register contents
 ;;;;##########################################################################
@@ -766,80 +697,8 @@ to it due to intermediate insert/delete elements in the
              (run-hooks 'session-after-jump-to-last-change-hook))))))
 
 
-;;;===========================================================================
-;;;  Kill-ring menu
-;;;===========================================================================
-
-(defun session-yank (arg)
-  "Reinsert the last stretch of killed text, like `yank'.
-Calls `yank' with argument ARG and with `interprogram-paste-function'
-bound to nil."
-  (interactive "*p")
-  (let ((interprogram-paste-function nil))
-    (yank arg)))
-
-(defun session-popup-yank-menu (event)
-  "Pop up a menu for inserting items in `kill-ring'."
-  (interactive "e")
-  (when kill-ring
-    (setq this-command last-command)
-    (popup-menu '("Select and Paste"
-                  :filter session-yank-menu-filter))))
-
-(defun session-yank-menu-filter (menu-items)
-  "Return a menu for inserting items in `kill-ring'."
-  (let ((menu nil)
-        (ring nil)
-        (max session-menu-max-size)
-        (len (length kill-ring))
-        (half-str-len (/ (- session-edit-menu-max-string 4) 2))
-        (i 0)
-        (active (not buffer-read-only))
-        elem
-        (interprogram-paste-function nil))
-    (while (and (< i len) (> max 0))
-      (setq elem (current-kill i t)
-            i (1+ i))
-      (unless (or (assoc elem ring)
-                  (string-match "\\`[ \t\n]*\\'" elem))
-        (push (cons elem i) ring)
-        (setq max (1- max))))
-    (while ring
-      (setq elem (pop ring))
-      (push (session-yank-string (car elem) half-str-len
-                                 (list 'session-yank (cdr elem)) active)
-            menu))
-    (session-menu-maybe-accelerator menu-items menu)))
-
-(defun session-yank-string (string half-len-str callback active)
-  "Return menu item STRING with callback CALLBACK.
-HALF-LEN-STR is the length of each abbreviated part."
-  (let ((beg (or (and session-compact-yank-gap-regexp
-                      (string-match "\\`[ \t\n]+" string)
-                      (match-end 0))
-                 0))
-        (end (or (and session-compact-yank-gap-regexp
-                      (string-match "[ \t\n]+\\'" string))
-                 (length string))))
-    (vector
-     (if (> (- end beg) session-edit-menu-max-string)
-         (let ((gap (and session-compact-yank-gap-regexp
-                         (string-match session-compact-yank-gap-regexp
-                                       string (- end half-len-str))
-                         (match-end 0))))
-           (if (and gap (< gap (- end 3)))
-               (setq half-len-str (- (+ half-len-str half-len-str gap) end))
-             (setq gap (- end half-len-str)))
-           (concat (subst-char-in-string ?\t ?\\
-                                         (substring string beg (+ beg half-len-str)) t)
-                   " ... "
-                   (subst-char-in-string ?\t ?\\
-                                         (substring string gap end) t)))
-       (subst-char-in-string ?\t ?\\ (substring string beg end) t))
-     callback active)))
-
 (defun session-file-opened-recompute ()
-  "Move file names of all live buffers to the top of the visited-file menu."
+  "Move file names of all live buffers to the top of the file history."
   (interactive)
   (session-file-changed-recompute t))
 
@@ -858,101 +717,8 @@ When FOR-OPENED is non-nil, update the visited-file history instead."
                   (session-store-buffer-places 1))
               (error nil))))))))
 
-(defun session-file-opened-menu-filter (menu-items)
-  ;; checkdoc-params: (menu-items)
-  "This is the menu filter for \"File >> Open...recently visited\".
-See `session-file-changed-menu-filter'."
-  (session-file-changed-menu-filter menu-items file-name-history))
-
-(defun session-file-changed-menu-filter (menu-items &optional files find-fn)
-  ;; checkdoc-params: (menu-items)
-  "This is the menu filter for \"File >> Open...recently changed\".
-It dynamically creates a list of files to use as the contents of the
-menu.  The files are taken from FILES or `session-file-alist'.  It
-doesn't show the same name twice and shows `session-menu-max-size' names
-at most.  FIND-FN or \\[find-file] is the function to use when selecting
-a file in the menu."
-  (or files (setq files session-file-alist))
-  (or find-fn (setq find-fn 'session-find-file))
-  (let ((excl nil)
-	    (menu nil)
-	    (i session-menu-max-size)
-	    (max-string (max (cond ((natnump session-file-menu-max-string)
-				                session-file-menu-max-string)
-			                   ((integerp session-file-menu-max-string)
-				                (- 0 session-file-menu-max-string
-				                   (length (buffer-name))))
-			                   ((consp session-file-menu-max-string)
-				                (- (car session-file-menu-max-string)
-				                   (max (- (length (buffer-name))
-					                       (cdr session-file-menu-max-string))
-					                    0)))
-			                   (t 50))
-			             16)))
-    (while (and files (> i 0))
-      (let ((name (pop files)) desc)
-	    (when (consp name)
-	      (setq desc name
-		        name (car name)))
-	    (setq name (session-abbrev-file-name name t))
-	    (unless (member name excl)
-	      (setq i (1- i))
-	      (push name excl)
-          (let ((buf (if (session-abbrev-inhibit-function name)
-                         nil
-                       (get-file-buffer name))))
-            (push (vector (or (session-file-prune-name name max-string) name)
-                          (list find-fn name)
-                          :keys (concat (and (sixth desc) "p")
-					                    (when buf
-					                      (with-current-buffer buf
-					                        (if (consp buffer-undo-list)
-						                        (if (buffer-modified-p)
-						                            "c" "s")
-					                          (if buffer-read-only
-						                          "r" "v"))))))
-                  menu)))))
-    (session-menu-maybe-accelerator menu-items (nreverse menu))))
-
-(defun session-file-prune-name (elem max-string)
-  "Prune the menu entry name ELEM to MAX-STRING characters."
-  (when (> (length elem) max-string)
-    (let* ((sep-string (char-to-string session-directory-sep-char))
-	       (components (split-string elem (regexp-quote sep-string))))
-      (or (cdr components)	; successful split
-	      (eq session-directory-sep-char ?\/) ; already Unix separator
-	      (setq sep-string "/"
-		        components (split-string elem (regexp-quote sep-string))))
-      (let* ((prefix (if (< (length (car components)) 3) ; e.g. "~" or "C:"
-			             (concat (pop components) sep-string
-				                 (pop components))
-		               (pop components)))
-	         (len (+ (length prefix) 7)) ; "/ ... /"
-	         postfix)
-	    (when (cdr components)		; more than one remaining dir component
-	      (setq components (nreverse components))
-	      (cl-incf len (length (car components)))
-	      (push (pop components) postfix) ; always use last one
-	      (while (<= (cl-incf len (1+ (length (car components)))) max-string)
-	        (push (pop components) postfix))
-	      (concat prefix sep-string " ... " sep-string
-		          (mapconcat 'identity postfix sep-string)))))))
-
-(defun session-menu-maybe-accelerator (menu-items menu)
-  "Return menu consisting of items in MENU-ITEMS and MENU.
-MENU-ITEMS have the usual format of elements in a menu, except that the
-name always starts with a accelerator specification \"%_. \".  Also, a
-:keys specification will be evaluated if :keys is the first keyword.
-
-The items in MENU will be modified to add accelerator specifications if
-`session-menu-accelerator-support' is non-nil."
-  (append menu-items
-	      (if session-menu-accelerator-support
-	          (funcall session-menu-accelerator-support menu)
-	        menu)))
-
 (defun session-abbrev-inhibit-function (name)
-  "Call function in variable `session-abbrev-inhibit-function'."
+  "Call function in variable `session-abbrev-inhibit-function' with NAME."
   (and session-abbrev-inhibit-function
        (or (not (functionp session-abbrev-inhibit-function))
            (funcall session-abbrev-inhibit-function name))))
@@ -1100,7 +866,7 @@ See variable `session-register-swap-out'."
 With ARG, set permanent flag if and only if ARG is positive.  If the
 permanent flag is set, the places are stored as well.  If CHECK is
 non-nil, just return the status of the permanent flag: either nil if it
-is unset or `session-menu-permanent-string' if it is set."
+is unset or `" *"' if it is set."
   (interactive "P")
   (if buffer-file-name
       (let ((permanent (if arg
@@ -1108,7 +874,7 @@ is unset or `session-menu-permanent-string' if it is set."
 			             (not (nth 5 (assoc (session-buffer-file-name)
 					                        session-file-alist))))))
 	    (if check
-	        (if permanent nil session-menu-permanent-string)
+	        (if permanent nil " *")
 	      (session-store-buffer-places (if permanent 3 -1))
 	      (message (if permanent
 		               "Permanent flag is set and places are stored"
@@ -1223,8 +989,8 @@ Argument BUFFER should be the current buffer."
   (and (proper-list-p object) t))
 
 (defun session-make-ring (size seq)
+  "Return ring of SIZE containing the elements of sequence SEQ."
   ;; similar to `ring-convert-sequence-to-ring'	from Emacs-24.1
-  "Return ring of length LENGTH containing the elements of sequence SEQ."
   (let ((ring (make-ring size)))
     (dotimes (count (length seq))
       (when (or (ring-empty-p ring)
@@ -1443,20 +1209,6 @@ In Emacs, the *History* buffer talks about \"completions\" instead
 ;;;  Set hooks, load session file
 ;;;===========================================================================
 
-;; Use Emacs' native Easy Menu interface for the File menu.
-(defun session-add-submenu (menu)
-  "Add MENU to the beginning of the File menu, when available.
-MENU uses the format accepted by `easy-menu-define'."
-  (when (and menu (boundp 'menu-bar-files-menu))
-    (let ((keymap (easy-menu-create-menu (car menu) (cdr menu))))
-      (define-key menu-bar-files-menu (vector (intern (car menu)))
-                  (cons 'menu-item
-                        (cons (car menu)
-                              (if (symbolp keymap)
-                                  (cons (symbol-function keymap)
-                                        (get keymap 'menu-prop))
-                                (list keymap))))))))
-
 (defun session-initialize-keys ()
   "Define key bindings for package session."
   (define-key ctl-x-map [undo] #'session-jump-to-last-change)
@@ -1467,26 +1219,7 @@ MENU uses the format accepted by `easy-menu-define'."
   (define-key minibuffer-local-must-match-map (kbd "M-?")
               #'session-minibuffer-history-help)
   (define-key minibuffer-local-ns-map (kbd "M-?")
-              #'session-minibuffer-history-help)
-  (when session-yank-menu-binding
-    (define-key global-map session-yank-menu-binding #'session-popup-yank-menu)))
-
-(defun session-initialize-menus ()
-  "Add Session submenus to the File menu."
-  (session-add-submenu
-   '("Open...Recently Visited"
-     :included file-name-history
-     :filter session-file-opened-menu-filter
-     ["Move File Names Of All Buffers To Top" session-file-opened-recompute]
-     "---"))
-  (session-add-submenu
-   '("Open...Recently Changed"
-     :filter session-file-changed-menu-filter
-     ["Perform Evaluation For All Buffers" session-file-changed-recompute]
-     ["Permanently List Current Buffer " session-toggle-permanent-flag
-      :active buffer-file-name :style toggle
-      :selected (session-toggle-permanent-flag nil t)]
-     "---")))
+              #'session-minibuffer-history-help))
 
 (defun session-initialize-do ()
   "Initialize package session and read previous session file.
@@ -1516,11 +1249,8 @@ this function to `after-init-hook'."
       (condition-case nil
 	      (session-initialize-keys)
 	    (error nil)))
-    (when (or (eq session-initialize t) (memq 'menus session-initialize))
-      (unless (memq 'session-set-file-name-history find-file-hook)
-	    ;; already initialized (probably not a good idea to redo for menus)
-	    (add-hook 'find-file-hook 'session-set-file-name-history)
-	    (session-initialize-menus)))
+    ;; Keep file-name history independently of any menu UI.
+    (add-hook 'find-file-hook #'session-set-file-name-history)
     (when (or (eq session-initialize t)
 	          (memq 'session session-initialize))
       ;; Although desktop and savehist also add its function to
@@ -1561,7 +1291,7 @@ If in use,
  - the file name history is updated when visiting a file,
  - buffer places are stored when killing a buffer,
  - the session file is saved when exiting Emacs, and
- - keybindings are menus are added the first time the package is put
+ - keybindings are added the first time the package is put
    into use, see variable `session-initialize'."
   :group 'session
   :type '(boolean :on "in use" :off "not yet initialized or turned off"
@@ -1582,3 +1312,5 @@ this function to `after-init-hook'."
 (provide 'session)
 
 ;;; session.el ends here
+
+
