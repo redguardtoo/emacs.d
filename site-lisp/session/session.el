@@ -4,7 +4,7 @@
 ;; Free Software Foundation, Inc.
 ;;
 ;; Author: Christoph Wedler <wedler@users.sourceforge.net>
-;; Package-Version: 3.0.0
+;; Package-Version: 20261222.000
 ;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: session, session management, desktop, data, tools
 
@@ -54,8 +54,7 @@
 ;;     value of `load-path'.
 ;;  3. Byte-compile this file.
 ;;  4. Load this package by M-x load-library RET session RET
-;;  5. Start customization with M-x customize-group RET session RET or the
-;;     menu [Options][Customize...]...[Data][Session].
+;;  5. Start customization with M-x customize-group RET session RET.
 ;;  6. Toggle the [Session Use Package] option to "in use".
 ;;  7. Save your customization via [Save for future sessions].
 ;;  8. If you use both this package and desktop.el, customize the variable
@@ -917,13 +916,10 @@ becoming too old to be saved across session.  By default, only the first
 	        (let ((locals session-locals-include)
 		          (store nil))
 	          (while locals
-		        (if (if (functionp session-locals-include)
-			            (funcall session-locals-predicate
-				                 (car locals) (current-buffer))
-		              session-locals-predicate)
-		            (push (cons (car locals)
-				                (symbol-value (car locals)))
-			              store))
+                (when session-locals-predicate
+                  (push (cons (car locals)
+                              (symbol-value (car locals)))
+                        store))
 		        (setq locals (cdr locals)))
 	          (setq store
 		            (nconc (list file-name
@@ -934,9 +930,9 @@ becoming too old to be saved across session.  By default, only the first
 				                 permanent
 				                 (session-undo-position 0 nil nil))
 			               store))
-	          (if (equal (caar session-file-alist) file-name)
-		          (setcar session-file-alist store)
-		        (push store session-file-alist))))))))
+              (setq session-file-alist
+                    (cons store
+                          (assoc-delete-all file-name session-file-alist)))))))))
 
 (defun session-find-file-not-found-hook ()
   "Query the user to delete the permanent flag for a non-existent file.
