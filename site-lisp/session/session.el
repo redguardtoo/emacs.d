@@ -838,6 +838,26 @@ HALF-LEN-STR is the length of each abbreviated part."
        (subst-char-in-string ?\t ?\\ (substring string beg end) t))
      callback active)))
 
+(defun session-file-opened-recompute ()
+  "Move file names of all live buffers to the top of the visited-file menu."
+  (interactive)
+  (session-file-changed-recompute t))
+
+(defun session-file-changed-recompute (&optional for-opened)
+  "Store buffer places for all live buffers.
+When FOR-OPENED is non-nil, update the visited-file history instead."
+  (interactive)
+  (let ((session-use-package t))
+    (save-excursion
+      (dolist (buffer (nreverse (buffer-list)))
+        (with-current-buffer buffer
+          (when buffer-file-name
+            (condition-case nil
+                (if for-opened
+                    (session-set-file-name-history)
+                  (session-store-buffer-places 1))
+              (error nil))))))))
+
 (defun session-file-opened-menu-filter (menu-items)
   ;; checkdoc-params: (menu-items)
   "This is the menu filter for \"File >> Open...recently visited\".
@@ -1198,7 +1218,9 @@ Argument BUFFER should be the current buffer."
 ;;;  Save session file
 ;;;===========================================================================
 
-(defalias 'session-true-list-p #'proper-list-p)
+(defun session-true-list-p (object)
+  "Return non-nil if OBJECT is an acyclic, nil-terminated list."
+  (and (proper-list-p object) t))
 
 (defun session-make-ring (size seq)
   ;; similar to `ring-convert-sequence-to-ring'	from Emacs-24.1
@@ -1428,12 +1450,12 @@ MENU uses the format accepted by `easy-menu-define'."
   (when (and menu (boundp 'menu-bar-files-menu))
     (let ((keymap (easy-menu-create-menu (car menu) (cdr menu))))
       (define-key menu-bar-files-menu (vector (intern (car menu)))
-        (cons 'menu-item
-              (cons (car menu)
-                    (if (symbolp keymap)
-                        (cons (symbol-function keymap)
-                              (get keymap 'menu-prop))
-                      (list keymap))))))))
+                  (cons 'menu-item
+                        (cons (car menu)
+                              (if (symbolp keymap)
+                                  (cons (symbol-function keymap)
+                                        (get keymap 'menu-prop))
+                                (list keymap))))))))
 
 (defun session-initialize-keys ()
   "Define key bindings for package session."
@@ -1441,9 +1463,11 @@ MENU uses the format accepted by `easy-menu-define'."
   (define-key ctl-x-map (kbd "C-/") #'session-jump-to-last-change)
   (define-key minibuffer-local-map (kbd "M-?") #'session-minibuffer-history-help)
   (define-key minibuffer-local-completion-map (kbd "M-?")
-    #'session-minibuffer-history-help)
+              #'session-minibuffer-history-help)
   (define-key minibuffer-local-must-match-map (kbd "M-?")
-    #'session-minibuffer-history-help)
+              #'session-minibuffer-history-help)
+  (define-key minibuffer-local-ns-map (kbd "M-?")
+              #'session-minibuffer-history-help)
   (when session-yank-menu-binding
     (define-key global-map session-yank-menu-binding #'session-popup-yank-menu)))
 
