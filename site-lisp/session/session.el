@@ -115,15 +115,9 @@
 (require 'cl-lib)
 (require 'ring)
 
-;; GNU Emacs 29+ only; no XEmacs compatibility layer is retained.
-
-
-
-
 ;;;;##########################################################################
 ;;;;  User options, configuration variables
 ;;;;##########################################################################
-
 
 (defconst session-version "3.0.0"
   "Current version of package session.")
@@ -324,7 +318,7 @@ means, only save registers if they contain a region which has less then
 types.  Processing of this list starts with type `file'.
 
 Before saving the session files, markers in registers are turned into
-file references, see variable `session-register-swap-out'."
+file references, see variable `register-swap-out'."
   :group 'session-globals
   :type '(repeat (choice (const :tag "File registers:" file)
 			             (const :tag "String registers:" region)
@@ -358,14 +352,6 @@ variables which become local when set, and t (store all variables in
 		         (function-item local-variable-p)
 		         (function-item local-variable-if-set-p)
 		         (function :tag "Other function")))
-
-(defvar session-register-swap-out (if (fboundp 'register-swap-out)
-				                      'register-swap-out
-				                    'session-register-swap-out)
-  "Function processing markers in registers when a buffer is killed.
-If non-nil, this function is added to `kill-buffer-hook'.  Good values
-are `register-swap-out' and the function `session-register-swap-out'.")
-
 
 ;;;===========================================================================
 ;;;  User Options and Configuration: buffer check--undo, mode+name
@@ -816,24 +802,6 @@ See `session-file-alist' and `session-registers'."
 	      (error nil)))))
 
 
-;;;===========================================================================
-;;;  Change register contents from marker to file
-;;;===========================================================================
-
-(defun session-register-swap-out ()
-  "Turn markers in registers into file references when a buffer is killed.
-See variable `session-register-swap-out'."
-  (and buffer-file-name
-       (let ((tail register-alist))
-	     (while tail
-	       (and (markerp (cdr (car tail)))
-		        (eq (marker-buffer (cdr (car tail))) (current-buffer))
-		        (setcdr (car tail)
-			            (cons 'file buffer-file-name)))
-	       (setq tail (cdr tail))))))
-
-
-
 ;;;;##########################################################################
 ;;;;  Save global variables, add functions to hooks
 ;;;;##########################################################################
@@ -915,12 +883,19 @@ becoming too old to be saved across session.  By default, only the first
 		             (funcall session-buffer-check-function (current-buffer))))
 	        (let ((locals session-locals-include)
 		          (store nil))
-	          (while locals
-                (when session-locals-predicate
+
+              (while locals
+                (when (and (boundp (car locals))
+                           (or (eq session-locals-predicate t)
+                               (and session-locals-predicate
+                                    (funcall session-locals-predicate
+                                             (car locals)
+                                             (current-buffer)))))
                   (push (cons (car locals)
                               (symbol-value (car locals)))
                         store))
-		        (setq locals (cdr locals)))
+                (setq locals (cdr locals)))
+
 	          (setq store
 		            (nconc (list file-name
 				                 (point) (mark t)
@@ -1023,9 +998,7 @@ using \\[save-buffers-kill-emacs] with prefix argument 0."
 	       (when buffer-file-name
 	         (condition-case nil	; potential errors with remote files
 		         (session-store-buffer-places 1)
-	           (error nil))
-	         (if session-register-swap-out
-		         (funcall session-register-swap-out))))
+	           (error nil))))
 	     ;; create header of session file ------------------------------------
 	     (set-buffer (get-buffer-create " session "))
 	     (erase-buffer)
@@ -1162,19 +1135,34 @@ Elements in the list are not printed if one of the following is true:
 	      (setq to from))
 	    (while (<= from to)
 	      (setq register (get-register from))
-	      (cond ((null register))
-		        ((and (memq type '(file t))
-		              (consp register)
-		              (memq (car register) '(file file-query)))
-		         (insert (if (eq (car register) 'file)
-			                 (format "(set-register %S '(file . %S))\n"
-				                     from (cdr register))
-			               (format "(set-register %S '(file-query %S %d))\n"
-				                   from (cadr register) (caddr register)))))
-		        ((and (memq type '(region t))
-		              (stringp register)
-		              (< (length register) session-registers-max-string))
-		         (insert (format "(set-register %S %S)\n" from register))))
+          (cond
+           ((null register))
+
+           ((and (memq type '(file t))
+                 (markerp register)
+                 (let ((buffer (marker-buffer register)))
+                   (and (buffer-live-p buffer)
+                        (buffer-local-value 'buffer-file-name buffer))))
+            (let* ((buffer (marker-buffer register))
+                   (file (buffer-local-value 'buffer-file-name buffer))
+                   (position (marker-position register)))
+              (insert (format "(set-register %S '(file-query %S %d))\n"
+                              from file position))))
+
+		   ((and (memq type '(file t))
+		         (consp register)
+		         (memq (car register) '(file file-query)))
+		    (insert (if (eq (car register) 'file)
+			            (format "(set-register %S '(file . %S))\n"
+				                from (cdr register))
+			          (format "(set-register %S '(file-query %S %d))\n"
+				              from (cadr register) (caddr register)))))
+
+		   ((and (memq type '(region t))
+		         (stringp register)
+		         (< (length register) session-registers-max-string))
+		    (insert (format "(set-register %S %S)\n" from register))))
+
 	      (setq from (1+ from)))))))
 
 
@@ -1239,8 +1227,7 @@ this function to `after-init-hook'."
       (add-hook 'find-file-hook 'session-find-file-hook t)
       (add-hook 'find-file-not-found-functions 'session-find-file-not-found-hook t)
       (add-hook 'kill-buffer-hook 'session-kill-buffer-hook)
-      (if session-register-swap-out
-	      (add-hook 'kill-buffer-hook session-register-swap-out)))
+      (add-hook 'kill-buffer-hook #'register-swap-out))
     (when (or (eq session-initialize t) (memq 'keys session-initialize))
       (condition-case nil
 	      (session-initialize-keys)
@@ -1306,7 +1293,4 @@ this function to `after-init-hook'."
   (custom-set-variables '(session-use-package t nil (session))))
 
 (provide 'session)
-
 ;;; session.el ends here
-
-
