@@ -3,7 +3,7 @@
 ;; Copyright (C) 2026 Chen Bin
 
 ;; Author: Chen Bin <chb_sh@hotmail.com>
-;; Package-Version: 2.0.0
+;; Package-Version: 2.0.1
 ;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: convenience
 ;; URL: https://github.com/redguardtoo/fastctags
@@ -98,7 +98,6 @@
 (require 'xref nil t) ; xref is optional
 (require 'rx)
 (require 'cl-lib)
-(require 'tramp nil t)
 (require 'find-file)
 (require 'subr-x)
 (require 'json)
@@ -911,9 +910,9 @@ JSON-FILE is relative to the directory containing TAGS-FILE."
               (let* ((cmd (car (cdr (cdr (process-command process))))))
                 (if fastctags-debug (message "`%s` executed." cmd))
                 ;; If tramp exists and file is remote, clear file cache
-                (when (and (fboundp 'tramp-cleanup-this-connection)
-                           ,tags-file
-                           (file-remote-p ,tags-file))
+                (when (and ,tags-file
+                           (file-remote-p ,tags-file)
+                           (require 'tramp nil t))
                   (tramp-cleanup-this-connection))
                 ;; reload tags-file
                 (when (and ,tags-file (file-exists-p ,tags-file))
@@ -1404,13 +1403,13 @@ Focus on TAGNAME if it's not nil."
 (defun fastctags-find-tag-completion-table (cands)
   "Create a completion table with `fastctags-find-tag' category from CANDS."
   (lambda (string pred action)
-     (cond
-      ((eq action 'metadata)
-       `(metadata (category . fastctags-find-tag)))
-      ((eq action 'original-candidates)
-       cands)
-      (t
-       (complete-with-action action cands string pred)))))
+    (cond
+     ((eq action 'metadata)
+      `(metadata (category . fastctags-find-tag)))
+     ((eq action 'original-candidates)
+      cands)
+     (t
+      (complete-with-action action cands string pred)))))
 
 (defun fastctags-open-tag-cand (tagname cands time)
   "Find TAGNAME from CANDS.  Open tags file at TIME."
