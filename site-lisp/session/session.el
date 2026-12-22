@@ -1,13 +1,12 @@
-;;; session.el --- use variables, registers and buffer places across sessions  -*- lexical-binding: t; -*-
+;;; session.el --- persist variables, registers and buffer places -*- lexical-binding: t; -*-
 
 ;; Copyright 1996, 1997, 1998, 1999, 2001, 2002, 2003, 2010, 2011, 2012, 2015
 ;; Free Software Foundation, Inc.
 ;;
 ;; Author: Christoph Wedler <wedler@users.sourceforge.net>
-;; Package-Version: 20210422.53
-;; Package-Revision: 3be207c50dfe
+;; Package-Version: 3.0.0
+;; Package-Requires: ((emacs "29.1"))
 ;; Keywords: session, session management, desktop, data, tools
-;; X-URL: http://emacs-session.sourceforge.net/
 
 ;; This program is free software; you can redistribute it and/or modify
 ;; it under the terms of the GNU General Public License as published by
@@ -21,6 +20,10 @@
 ;;
 ;; You should have received a copy of the GNU General Public License
 ;; along with this program.  If not, see <http://gnu.org/licences/>.
+
+(eval-and-compile
+  (when (version< emacs-version "29.1")
+    (error "session.el requires GNU Emacs 29.1 or later")))
 
 ;;; Commentary:
 
@@ -50,7 +53,7 @@
 
 ;;; Installation, private:
 
-;;  1. Make sure to use Emacs-20.2, XEmacs-20.2 or higher.
+;;  1. Requires GNU Emacs 29.1 or later.
 ;;  2. Put this file into your load-path, i.e. any directory mentioned in the
 ;;     value of `load-path'.
 ;;  3. Byte-compile this file.
@@ -74,7 +77,7 @@
 ;; the custom theme file as well, custom themes might only work with newer
 ;; Emacsen):
 
-;;  1. Like 1-3 in the private installation instruction.
+;;  1. Follow steps 1-3 in the private installation instructions.
 ;;  2. Create the autoloads and custom-loads for session.el and make sure that
 ;;     they are loaded at Emacs startup.  You can do it manually by adding the
 ;;     code below to your site.start.el.
@@ -93,24 +96,15 @@
 ;;   '(progn (custom-add-load 'data 'session)
 ;;           (custom-add-load 'session 'session)))
 
-;; ;; site-start.el, XEmacs:
-;; (autoload 'session-jump-to-last-change "session" nil t)
-;; (autoload 'session-initialize "session" nil t)
-;; (custom-add-load 'data 'session)
-;; (custom-add-load 'session 'session)
-
-;; ;; our-custom-theme.el, Emacs and XEmacs:
+;; ;; our-custom-theme.el, Emacs:
 ;; (deftheme our-custom "Created 2011-01-15.")
 ;; (custom-theme-set-variables
 ;;   'our-custom
 ;;   '(session-use-package t nil (session)))
 ;; (provide-theme 'our-custom)
 
-;; ;; default.el, Emacs:
+;; ;; default.el:
 ;; (enable-theme 'our-custom)
-
-;; ;; default.el, XEmacs:
-;; (require-theme 'our-custom)
 
 ;;; Installation, integration of other packages
 
@@ -124,78 +118,13 @@
 
 (require 'custom)
 (require 'cl-lib)
+(require 'easymenu)
+(require 'ring)
 
-;; General Emacs/XEmacs-compatibility compile-time macros
-(eval-when-compile
-  (defmacro cond-emacs-xemacs (&rest args)
-    (cond-emacs-xemacs-macfn
-     args "`cond-emacs-xemacs' must return exactly one element"))
-  (defun cond-emacs-xemacs-macfn (args &optional msg)
-    (if (atom args) args
-      (and (eq (car args) :@) (null msg) ; (:@ ...spliced...)
-	       (setq args (cdr args)
-		         msg "(:@ ....) must return exactly one element"))
-      (let ((ignore (if (string-match "XEmacs" emacs-version) :EMACS :XEMACS))
-	        (mode :BOTH) code)
-	    (while (consp args)
-	      (if (memq (car args) '(:EMACS :XEMACS :BOTH)) (setq mode (pop args)))
-	      (if (atom args)
-	          (or args (error "Used selector %s without elements" mode))
-	        (or (eq ignore mode)
-		        (push (cond-emacs-xemacs-macfn (car args)) code))
-	        (pop args)))
-	    (cond (msg (if (or args (cdr code)) (error msg) (car code)))
-	          ((or (null args) (eq ignore mode)) (nreverse code))
-	          (t (nconc (nreverse code) args))))))
-  ;; Emacs/XEmacs-compatibility `defun': remove interactive "_" for Emacs, use
-  ;; existing functions when they are `fboundp', provide shortcuts if they are
-  ;; known to be defined in a specific Emacs branch (for short .elc)
-  (defmacro defunx (name arglist &rest definition)
-    (let ((xemacsp (string-match "XEmacs" emacs-version)) reuses first)
-      (while (memq (setq first (car definition))
-		           '(:try :emacs-and-try :xemacs-and-try
-			              :emacs-only :xemacs-only))
-	    (if (memq first (if xemacsp
-			                '(:xemacs-and-try :xemacs-only)
-			              '(:emacs-and-try :emacs-only)))
-	        (setq reuses (cadr definition)
-		          definition nil)
-	      (unless (memq first '(:emacs-only :xemacs-only))
-	        (push (cadr definition) reuses)))
-	    (setq definition (cddr definition)))
-      (if (and reuses (symbolp reuses))
-	      `(defalias ',name ',reuses)
-	    (let* ((docstring (if (stringp (car definition)) (pop definition)))
-	           (spec (and (not xemacsp)
-			              (eq (car-safe (car definition)) 'interactive)
-			              (null (cddar definition))
-			              (cadar definition))))
-	      (if (and (stringp spec)
-		           (not (string-equal spec ""))
-		           (eq (aref spec 0) ?_))
-	          (setq definition
-		            (cons (if (string-equal spec "_")
-			                  '(interactive)
-			                `(interactive ,(substring spec 1)))
-			              (cdr definition))))
-	      (if (null reuses)
-	          `(defun ,name ,arglist ,docstring
-		              ,@(cond-emacs-xemacs-macfn definition))
-	        ;; no dynamic docstring in this case
-	        `(eval-and-compile		; no warnings in Emacs
-	           (defalias ',name
-		         (cond ,@(mapcar (lambda (func) `((fboundp ',func) ',func))
-				                 (nreverse reuses))
-		               (t ,(if definition
-			                   `(lambda ,arglist ,docstring
-				                  ,@(cond-emacs-xemacs-macfn definition))
-			                 'ignore)))))))))))
+;; GNU Emacs 29+ only; no XEmacs compatibility layer is retained.
 
 (eval-when-compile
-  (defvar put-buffer-names-in-file-menu)
-  (defvar menu-bar-files-menu)
-  (defvar yank-menu)
-  (defvar minibuffer-local-ns-map))
+  (defvar menu-bar-files-menu))
 
 
 
@@ -204,9 +133,8 @@
 ;;;;##########################################################################
 
 
-(defconst session-version "2.4b"
-  "Current version of package session.
-Check <http://emacs-session.sourceforge.net/> for the newest.")
+(defconst session-version "3.0.0"
+  "Current version of package session.")
 
 
 ;;;===========================================================================
@@ -265,33 +193,23 @@ with element.  To enable, include
   :type 'integer)
 
 (defcustom session-yank-menu-binding
-  (and (string-match "XEmacs" emacs-version) [(control button3)])
+  nil
   "*Mouse binding where `session-popup-yank-menu' is bound to."
   :group 'session-miscellaneous
   :type 'sexp)				; (choice (nil key-binding))
 
-(defcustom session-file-menu-max-string
-  (if (if (boundp 'put-buffer-names-in-file-menu)
-	      put-buffer-names-in-file-menu	; XEmacs
-	    nil)				; Emacs: no buffer names in file menu
-      (cons 50 20)
-    50)
-  "*Max length of strings in submenus of the File menu.
-Value has the form MAX or (MAX . NAME-THRESHOLD).  If the second form is
-used and the length returned by `buffer-name' is longer than
-NAME-THRESHOLD, the maximum length will be shortened accordingly.
-
-Deprecated: a negative number -MAX stands for (MAX . 0)."
+(defcustom session-file-menu-max-string 50
+  "*Maximum displayed length of file names in the File menu.
+An integer sets the maximum length.  A cons cell (MAX . NAME-THRESHOLD)
+reduces MAX when the current buffer name exceeds NAME-THRESHOLD."
   :group 'session-miscellaneous
   :type '(choice (cons (integer :tag "Max. length" 50)
 		               (integer :tag "Name threshold" 20))
 		         (integer 50)))
 
 (defcustom session-edit-menu-max-string 50
-  "*Max length of strings in submenus of the Edit menu.
-See also `session-compact-yank-gap-regexp'.
-
-When running under Emacs, customize `yank-menu-length' instead."
+  "*Maximum displayed length of entries in Session's kill-ring menu.
+See also `session-compact-yank-gap-regexp'."
   :group 'session-miscellaneous
   :type 'integer)
 
@@ -301,7 +219,7 @@ If non-nil, leading and trailing whitespaces are not shown, and we try
 to find a gap consisting matched by this regexp if we have to split the
 string according to `session-edit-menu-max-string'.
 
-This variable has no effect when running under Emacs."
+This option controls how long kill-ring entries are abbreviated in the menu."
   :group 'session-miscellaneous
   :type 'string)
 
@@ -332,21 +250,8 @@ not exclude any file."
 
 ;; calling `abbrev-file-name' on remote files opens the connection!
 
-(defvar session-abbrev-inhibit-function
-  ;; this will be renamed with the next release (when minimum is
-  ;; Emacs-22.1, jun 2007 and XEmacs 21.4.12, jan 2003) -> only there we have
-  ;; `define-obsolete-variable-alias'
-  (cond ((fboundp 'file-remote-p) 'file-remote-p)
-        ;;  `file-remote-p' doesn't exist in Emacs < 22.1
-        ;; (cond-emacs-xemacs
-        ;;  ;; as opposed to the docstring of `file-remote-p',
-        ;;  ;; `tramp-handle-file-remote-p' does try to open a connection
-        ;;  :EMACS (lambda (file) (find-file-name-handler file 'file-remote-p))
-        ;;  :XEMACS 'file-remote-p))
-	    ((fboundp 'efs-ftp-path) 'efs-ftp-path)
-	    ((fboundp 'ange-ftp-ftp-name) 'ange-ftp-ftp-name)
-	    ((fboundp 'ange-ftp-ftp-path) 'ange-ftp-ftp-path))
-  "Function used to determine whether to abbreviate file name.
+(defvar session-abbrev-inhibit-function 'file-remote-p
+  "Function used to determine whether to abbreviate a file name.
 A file name is not abbreviated and no buffer information is shown in the
 file menus if this function returns non-nil when called with the file name.
 If the value is not a function, it directly determines whether to abbreviate
@@ -356,11 +261,7 @@ a file name.")
   (if (memq system-type '(ms-dos windows-nt)) ?\\ ?\/)
   "Directory separator character for session menus.")
 
-(defvar session-save-file-coding-system
-  (cond-emacs-xemacs
-   :EMACS 'iso-latin-1-with-esc
-   ;; used `emacs-mule' but this fails with X-Symbol characters...
-   :XEMACS (and (featurep 'mule) 'escape-quoted))
+(defvar session-save-file-coding-system 'utf-8
   "Coding system to use when writing `session-save-file' if non-nil.")
 
 
@@ -422,11 +323,7 @@ value if it is non-nil."
 The functions are called after the global variables are written,
 directly before the file is actually saved.")
 
-(defvar session-after-load-save-file-hook
-  (cond-emacs-xemacs
-   :EMACS (and (default-boundp 'yank-menu)
-	           (fboundp 'menu-bar-update-yank-menu)
-	           '(session-refresh-yank-menu)))
+(defvar session-after-load-save-file-hook nil
   "Hook to be run after `session-save-file' has been loaded.
 The functions are called when the file has been successfully loaded.")
 
@@ -561,28 +458,12 @@ See `session-jump-undo-threshold' and `session-jump-to-last-change'."
   "Hook to be after `session-jump-to-last-change' has been executed.
 The functions are called if `point' has been moved.")
 
-;; Problem if homedir is a symlink (/bar/home -> /net/bar.home) & tmp-mounted
-;;   (file-truename "~/foo") => "/tmp_mnt/net/bar.home/foo"
-;;   (abbreviate-file-name "/tmp_mnt/net/bar.home/foo") => "/net/bar.home/foo"
-;; I.e., there is a bug in `abbreviate-file-name' on both Emacs and XEmacs
-;; (with 2nd arg t).  Workaround: use the following in your ~/.emacs:
-
-;;(unless (string= (abbreviate-file-name (file-truename "~") t) "~") ; XEmacs
-;;  (setq abbreviated-home-dir
-;;	(let ((abbreviated-home-dir "$foo"))
-;;	  (concat "\\`\\(?:"
-;;		  (regexp-quote (abbreviate-file-name (expand-file-name "~")))
-;;		  "\\|"
-;;		  (regexp-quote (abbreviate-file-name (file-truename "~")))
-;;		  "\\)\\(/\\|\\'\\)"))))
+;; If your home directory is a symlink, `file-truename' may produce a
+;; canonical path that differs from the abbreviated path.  Customize
+;; `session-use-truenames' if that distinction matters in your setup.
 
 (defconst session-use-truenames-default
-  (cond-emacs-xemacs
-   :EMACS  (string= (abbreviate-file-name (file-truename "~")) "~")
-   :XEMACS (and (string= (abbreviate-file-name (file-truename "~") t) "~")
-		        (if (eq system-type 'windows-nt)
-		            'session-xemacs-buffer-local-mswindows-file-p
-		          t))))
+  (string= (abbreviate-file-name (file-truename "~")) "~"))
 
 (defcustom session-use-truenames session-use-truenames-default
   "*Whether to use the canonical file names when saving/restoring places.
@@ -592,8 +473,6 @@ returned by `file-truename'."
   :group 'session-places
   :type '(choice (const :tag "No" nil)
 		         (const :tag "Yes" t)
-		         (function-item :tag "If not starting with \\\\"
-				                session-xemacs-buffer-local-mswindows-file-p)
 		         (function :tag "Other function")))
 
 (defcustom session-auto-store t
@@ -888,134 +767,76 @@ to it due to intermediate insert/delete elements in the
 
 
 ;;;===========================================================================
-;;;  Yank menu (Emacs: refresh existing menu, XEmacs: do our own)
+;;;  Kill-ring menu
 ;;;===========================================================================
 
-;; this function should be defined in menu-bar.el...
-(defunx session-refresh-yank-menu ()
-        :xemacs-only ignore
-        "Refresh `yank-menu' according to `kill-ring'."
-        (when (and (default-boundp 'yank-menu)
-	               (fboundp 'menu-bar-update-yank-menu))
-          (let ((killed (reverse (default-value 'kill-ring))))
-            (while killed
-	          (menu-bar-update-yank-menu (pop killed) nil)))))
-
 (defun session-yank (arg)
-  "Reinsert the last stretch of killed text, like \\[yank].
+  "Reinsert the last stretch of killed text, like `yank'.
 Calls `yank' with argument ARG and with `interprogram-paste-function'
 bound to nil."
   (interactive "*p")
-  (let ((interprogram-paste-function nil)) ;#dynamic
+  (let ((interprogram-paste-function nil))
     (yank arg)))
 
 (defun session-popup-yank-menu (event)
-  ;; checkdoc-params: (event)
   "Pop up a menu for inserting items in `kill-ring'."
   (interactive "e")
   (when kill-ring
     (setq this-command last-command)
     (popup-menu '("Select and Paste"
-		          :filter session-yank-menu-filter))))
+                  :filter session-yank-menu-filter))))
 
 (defun session-yank-menu-filter (menu-items)
-  ;; checkdoc-params: (menu-items)
   "Return a menu for inserting items in `kill-ring'."
   (let ((menu nil)
-	    (ring nil)
-	    (max session-menu-max-size)
-	    (len (length kill-ring))
-	    (half-str-len (/ (- session-edit-menu-max-string 4) 2))
-	    (i 0)
-	    (active (not buffer-read-only))
-	    elem
-	    (interprogram-paste-function nil)) ;#dynamic
-    ;; Traversing (append kill-ring-yank-pointer kill-ring) instead indexing
-    ;; (current-kill INDEX) would be probably more efficient, but would be a
-    ;; very low-level hack
+        (ring nil)
+        (max session-menu-max-size)
+        (len (length kill-ring))
+        (half-str-len (/ (- session-edit-menu-max-string 4) 2))
+        (i 0)
+        (active (not buffer-read-only))
+        elem
+        (interprogram-paste-function nil))
     (while (and (< i len) (> max 0))
       (setq elem (current-kill i t)
-	        i (1+ i))
-      (unless (or (assoc elem ring) (string-match "\\`[ \t\n]*\\'" elem))
-	    (push (cons elem i) ring)
-	    (setq max (1- max))))
+            i (1+ i))
+      (unless (or (assoc elem ring)
+                  (string-match "\\`[ \t\n]*\\'" elem))
+        (push (cons elem i) ring)
+        (setq max (1- max))))
     (while ring
-      (setq elem (car ring)
-	        ring (cdr ring))
+      (setq elem (pop ring))
       (push (session-yank-string (car elem) half-str-len
-				                 (list 'session-yank (cdr elem))
-				                 active)
-	        menu))
+                                 (list 'session-yank (cdr elem)) active)
+            menu))
     (session-menu-maybe-accelerator menu-items menu)))
 
 (defun session-yank-string (string half-len-str callback active)
-  ;; checkdoc-order: nil
   "Return menu item STRING with callback CALLBACK.
-If ACTIVE is non-nil, the item is active.  HALF-LEN-STR is the length of
-the two parts of a abbreviated menu item name."
+HALF-LEN-STR is the length of each abbreviated part."
   (let ((beg (or (and session-compact-yank-gap-regexp
-		              (string-match "\\`[ \t\n]+" string)
-		              (match-end 0))
-		         0))
-	    (end (or (and session-compact-yank-gap-regexp
-		              (string-match "[ \t\n]+\\'" string))
-		         (length string))))
-    (vector (if (> (- end beg) session-edit-menu-max-string)
-		        (let ((gap (and session-compact-yank-gap-regexp
-				                (string-match session-compact-yank-gap-regexp
-					                          string (- end half-len-str))
-				                (match-end 0))))
-		          (if (and gap (< gap (- end 3)))
-		              (setq half-len-str (- (+ half-len-str half-len-str gap)
-					                        end))
-		            (setq gap (- end half-len-str)))
-		          (concat (session-subst-char-in-string
-			               ?\t ?\ (substring string beg (+ beg half-len-str)) t)
-			              " ... "
-			              (session-subst-char-in-string
-			               ?\t ?\ (substring string gap end) t)))
-	          (session-subst-char-in-string
-	           ?\t ?\  (substring string beg end) t))
-	        callback
-	        active)))
-
-;; from EMACS-20.4/lisp/subr.el:
-(defunx session-subst-char-in-string (fromchar tochar string &optional inplace)
-        :try subst-char-in-string
-        "Replace FROMCHAR with TOCHAR in STRING each time it occurs.
-Unless optional argument INPLACE is non-nil, return a new string."
-        (let ((i (length string))
-	          (newstr (if inplace string (copy-sequence string))))
-          (while (> i 0)
-            (setq i (1- i))
-            (if (eq (aref newstr i) fromchar)
-	            (aset newstr i tochar)))
-          newstr))
-
-
-;;;===========================================================================
-;;;  Menu filters
-;;;===========================================================================
-
-(defun session-file-opened-recompute ()
-  "Move file name of all live buffers to top of the menu of visited files."
-  (interactive)
-  (session-file-changed-recompute t))
-
-(defun session-file-changed-recompute (&optional for-opened)
-  "Store buffer places for all live buffers.
-Works like \\[session-file-opened-recompute] if FOR-OPENED is non-nil."
-  (interactive)
-  (let ((session-use-package t))	;#dynamic
-    (save-excursion
-      (dolist (buffer (nreverse (buffer-list)))
-	    (set-buffer buffer)
-	    (when buffer-file-name
-	      (condition-case nil	; potential errors with remote files
-	          (if for-opened
-		          (session-set-file-name-history)
-		        (session-store-buffer-places 1))
-	        (error nil)))))))
+                      (string-match "\\`[ \t\n]+" string)
+                      (match-end 0))
+                 0))
+        (end (or (and session-compact-yank-gap-regexp
+                      (string-match "[ \t\n]+\\'" string))
+                 (length string))))
+    (vector
+     (if (> (- end beg) session-edit-menu-max-string)
+         (let ((gap (and session-compact-yank-gap-regexp
+                         (string-match session-compact-yank-gap-regexp
+                                       string (- end half-len-str))
+                         (match-end 0))))
+           (if (and gap (< gap (- end 3)))
+               (setq half-len-str (- (+ half-len-str half-len-str gap) end))
+             (setq gap (- end half-len-str)))
+           (concat (subst-char-in-string ?\t ?\\
+                                         (substring string beg (+ beg half-len-str)) t)
+                   " ... "
+                   (subst-char-in-string ?\t ?\\
+                                         (substring string gap end) t)))
+       (subst-char-in-string ?\t ?\\ (substring string beg end) t))
+     callback active)))
 
 (defun session-file-opened-menu-filter (menu-items)
   ;; checkdoc-params: (menu-items)
@@ -1074,7 +895,7 @@ a file in the menu."
     (session-menu-maybe-accelerator menu-items (nreverse menu))))
 
 (defun session-file-prune-name (elem max-string)
-  "Prune name �f menu entry ELEM to use a miximum string length MAX-STRING."
+  "Prune the menu entry name ELEM to MAX-STRING characters."
   (when (> (length elem) max-string)
     (let* ((sep-string (char-to-string session-directory-sep-char))
 	       (components (split-string elem (regexp-quote sep-string))))
@@ -1125,9 +946,7 @@ If optional argument CALL-DFN is non-nil and the file is not remote,
 remove final slash according to function `directory-file-name'."
   (if (session-abbrev-inhibit-function name)
       name
-    (cond-emacs-xemacs
-     (abbreviate-file-name (if call-dfn (directory-file-name name) name)
-                           :XEMACS t))))
+    (abbreviate-file-name (if call-dfn (directory-file-name name) name))))
 
 
 ;;;===========================================================================
@@ -1147,7 +966,7 @@ remove final slash according to function `directory-file-name'."
   "Add file-name of current buffer to `file-name-history'.
 Don't add the file name if it matches
 `session-set-file-name-exclude-regexp', or if it is already at the front
-of `file-name-history'.  This function is useful in `find-file-hooks'."
+of `file-name-history'.  This function is useful in `find-file-hook'."
   (and session-use-package
        buffer-file-name
        (not (string= (car file-name-history) buffer-file-name))
@@ -1159,7 +978,7 @@ of `file-name-history'.  This function is useful in `find-file-hooks'."
 	       (push name file-name-history)))))
 
 (defun session-find-file-hook ()
-  "Function in `find-file-hooks'.  See `session-file-alist'."
+  "Function in `find-file-hook'.  See `session-file-alist'."
   (unless (or (eq this-command 'session-disable)
 	          (null session-use-package))
     (let* ((ass (assoc (session-buffer-file-name) session-file-alist))
@@ -1177,9 +996,7 @@ of `file-name-history'.  This function is useful in `find-file-hooks'."
       (setq session-last-change (cl-seventh ass))
       (and mark
 	       (<= (point-min) mark) (<= mark (point-max))
-	       ;; I had `set-mark' but this function activates mark in Emacs, but
-	       ;; not in XEmacs.  `push-mark' is also OK and doesn't activate in
-	       ;; both Emacsen which is better if we use `pending-delete-mode'.
+	       ;; Use `push-mark' without activating the mark.
 	       (push-mark mark t))
       (and min max
 	       (<= (point-min) min) (<= max (point-max))
@@ -1244,15 +1061,6 @@ See variable `session-register-swap-out'."
 ;;;===========================================================================
 ;;;  The buffer file name
 ;;;===========================================================================
-
-(defun session-xemacs-buffer-local-mswindows-file-p ()
-  "Return t if the current buffer visits a local file on MS-Windows.
-Also returns t if the current buffer does not visit a file.  Return nil
-of the current buffer visits a file starting with \"\\\\\".  Workaround
-for XEmacs bug in `file-truename' for file names starting with
-\"\\\\\"."
-  (or (< (length buffer-file-name) 2)
-      (not (string= (substring buffer-file-name 0 2) "\\\\"))))
 
 (defun session-buffer-file-name ()
   "Return the buffer file name according to `session-use-truenames'."
@@ -1390,12 +1198,7 @@ Argument BUFFER should be the current buffer."
 ;;;  Save session file
 ;;;===========================================================================
 
-(defunx session-true-list-p (object)
-        :try true-list-p
-        "Return t if OBJECT is an acyclic, nil-terminated (ie, not dotted), list."
-        (null (if (consp object)
-	              (cdr (last object)) ; in Emacs-24.1: safe against cyclic lists
-	            object)))
+(defalias 'session-true-list-p #'proper-list-p)
 
 (defun session-make-ring (size seq)
   ;; similar to `ring-convert-sequence-to-ring'	from Emacs-24.1
@@ -1494,9 +1297,7 @@ using \\[save-buffers-kill-emacs] with prefix argument 0."
 				                     session-save-file-modes)))
 	         (error			; efs would signal `ftp-error'
 	          (or (y-or-n-p "Could not write session file.  Exit anyway? ")
-		          (cond-emacs-xemacs
-		           (:EMACS signal :XEMACS signal-error :BOTH
-			               (car var) (cdr var))))))
+		          (signal (car var) (cdr var)))))
 	       (kill-buffer (current-buffer))))))
 
 (defun session-save-insert-variable (symbol val &optional spec)
@@ -1558,11 +1359,7 @@ Elements in the list are not printed if one of the following is true:
 	      (insert (pop slist)
 		          (if slist " " (if ring-size ")))\n" "))\n"))))))))
 
-(defunx session-next-range-char (char)
-        ;; XEmacs register functions should handle integers as chars better...
-        :emacs-only  1+
-        "Return the next char after CHAR."
-        (int-to-char (1+ char)))
+
 
 (defun session-save-registers ()
   "Save registers in `session-registers'."
@@ -1594,138 +1391,78 @@ Elements in the list are not printed if one of the following is true:
 		              (stringp register)
 		              (< (length register) session-registers-max-string))
 		         (insert (format "(set-register %S %S)\n" from register))))
-	      (setq from (session-next-range-char from)))))))
+	      (setq from (1+ from)))))))
 
 
 ;;;===========================================================================
-;;;  Minibuffer history completion, see XEmacs' list-mode
+;;;  Minibuffer history completion
 ;;;===========================================================================
-
-(defvar session-history-help-string
-  '(concat (if (device-on-window-system-p)
-	           (substitute-command-keys "Click \\<list-mode-map>\\[list-mode-item-mouse-selected] on a history element to select it.\n") "")
-	       (substitute-command-keys "In this buffer, type RET to select the element near point.\n\n"))
-  "Form the evaluate to get a help string for history elements.")
 
 (defun session-minibuffer-history-help ()
   "List history of current minibuffer type.
 In Emacs, the *History* buffer talks about \"completions\" instead
-\"history elements\".  In XEmacs before 21.4.9, selecting an entry might
-not work if the minibuffer is non-empty."
+\"history elements\".  The history is displayed in a temporary buffer for selection."
   (interactive)
   (let ((history (symbol-value minibuffer-history-variable)))
     (message nil)
     (if history
 	    (with-output-to-temp-buffer "*History*"
-	      (cond-emacs-xemacs
-	       (display-completion-list
-	        (sort history #'string-lessp)
-	        :XEMACS
-	        :help-string session-history-help-string
-	        :completion-string "Elements in the history are:"))
+	      (display-completion-list (sort history #'string-lessp))
 	      (save-excursion
 	        (set-buffer standard-output)
 	        (setq completion-base-size 0)))
       (ding)
       (session-minibuffer-message " [Empty history]"))))
 
-(defunx session-minibuffer-message (string)
-        :emacs-only  minibuffer-message
-        :xemacs-only temp-minibuffer-message)
+(defalias 'session-minibuffer-message #'minibuffer-message)
 
 
 ;;;===========================================================================
 ;;;  Set hooks, load session file
 ;;;===========================================================================
 
-;; easymenu.el is for top-level menus only...  both Emacs and XEmacs could
-;; profit from a better menu interface...
-(defunx session-add-submenu (menu)
-        "Add the menu MENU to the beginning of the File menu in the menubar.
-If the \"File\" menu does not exist, no submenu is added.  See
-`easy-menu-define' for the format of MENU."
-        (and menu
-             :EMACS
-             (>= emacs-major-version 21)
-             (boundp 'menu-bar-files-menu)
-             (let ((keymap (easy-menu-create-menu (car menu) (cdr menu))))
-	           ;; `easy-menu-get-map' doesn't get the right one => use hard-coded
-	           (define-key menu-bar-files-menu (vector (intern (car menu)))
-	                       (cons 'menu-item
-		                         (cons (car menu)
-		                               (if (not (symbolp keymap))
-			                               (list keymap)
-			                             (cons (symbol-function keymap)
-			                                   (get keymap 'menu-prop)))))))
-             :XEMACS
-             (featurep 'menubar)
-             (let ((current-menubar default-menubar) ;#dynamic
-	               (first (cadar (find-menu-item default-menubar '("File")))))
-	           (when first
-	             ;; XEmacs-20.4 `add-submenu' does not have 4th arg IN-MENU
-	             (add-submenu '("File") menu
-			                  ;; arg BEFORE cannot be retrieved by any
-			                  ;; menubar function -- great...
-			                  (cond ((vectorp first) (aref first 0))
-			                        ((consp first) (car first))))))))
+;; Use Emacs' native Easy Menu interface for the File menu.
+(defun session-add-submenu (menu)
+  "Add MENU to the beginning of the File menu, when available.
+MENU uses the format accepted by `easy-menu-define'."
+  (when (and menu (boundp 'menu-bar-files-menu))
+    (let ((keymap (easy-menu-create-menu (car menu) (cdr menu))))
+      (define-key menu-bar-files-menu (vector (intern (car menu)))
+        (cons 'menu-item
+              (cons (car menu)
+                    (if (symbolp keymap)
+                        (cons (symbol-function keymap)
+                              (get keymap 'menu-prop))
+                      (list keymap))))))))
 
-(defunx session-initialize-keys ()
-        "Define some key bindings for package session."
-        (define-key ctl-x-map [(undo)] 'session-jump-to-last-change)
-        (define-key ctl-x-map [(control ?\/)] 'session-jump-to-last-change)
-        (define-key minibuffer-local-map [(meta ?\?)]
-                    'session-minibuffer-history-help)
-        (when session-yank-menu-binding
-          ;; C-down-mouse-3 pops up mode menu under Emacs
-          (define-key global-map session-yank-menu-binding 'session-popup-yank-menu))
-        :EMACS
-        ;; Emacs doesn't seem to have keymap inheritance...
-        (define-key minibuffer-local-completion-map [(meta ?\?)]
-                    'session-minibuffer-history-help)
-        (define-key minibuffer-local-must-match-map [(meta ?\?)]
-                    'session-minibuffer-history-help)
-        (define-key minibuffer-local-ns-map [(meta ?\?)]
-                    'session-minibuffer-history-help))
+(defun session-initialize-keys ()
+  "Define key bindings for package session."
+  (define-key ctl-x-map [undo] #'session-jump-to-last-change)
+  (define-key ctl-x-map (kbd "C-/") #'session-jump-to-last-change)
+  (define-key minibuffer-local-map (kbd "M-?") #'session-minibuffer-history-help)
+  (define-key minibuffer-local-completion-map (kbd "M-?")
+    #'session-minibuffer-history-help)
+  (define-key minibuffer-local-must-match-map (kbd "M-?")
+    #'session-minibuffer-history-help)
+  (when session-yank-menu-binding
+    (define-key global-map session-yank-menu-binding #'session-popup-yank-menu)))
 
-(defunx session-initialize-menus ()
-        "Add some submenus for package session."
-        (session-add-submenu '("Open...Recently Visited"
-			                   :included file-name-history
-			                   :filter session-file-opened-menu-filter
-			                   ["Move File Names Of All Buffers To Top"
-			                    session-file-opened-recompute]
-			                   "---"))
-        (session-add-submenu '("Open...Recently Changed"
-			                   ;;:included session-file-alist
-			                   :filter session-file-changed-menu-filter
-			                   ["Perform Evaluation For All Buffers"
-			                    session-file-changed-recompute]
-			                   ["Permanently List Current Buffer "
-			                    session-toggle-permanent-flag
-			                    ;; :keys must be at third position!
-			                    ;;:keys (session-toggle-permanent-flag nil t)
-			                    :active buffer-file-name
-			                    :style toggle
-			                    :selected (session-toggle-permanent-flag nil t)]
-			                   "---"))
-        :XEMACS
-        (and (featurep 'menubar)
-             (find-menu-item default-menubar '("Edit"))
-             (let ((current-menubar default-menubar))
-	           ;; XEmacs-20.4 `add-submenu' does not have 4th arg IN-MENU
-	           (add-submenu '("Edit")
-		                    '("Select and Paste"
-			                  :included kill-ring
-			                  :filter session-yank-menu-filter)
-		                    (cond ((find-menu-item default-menubar
-					                               '("Edit" "Delete"))
-			                       "Delete")	; why just BEFORE, not AFTER
-			                      ((find-menu-item default-menubar
-					                               '("Edit" "Paste"))
-			                       "Paste")
-			                      ((find-menu-item default-menubar
-					                               '("Edit" "Undo"))
-			                       "Undo"))))))
+(defun session-initialize-menus ()
+  "Add Session submenus to the File menu."
+  (session-add-submenu
+   '("Open...Recently Visited"
+     :included file-name-history
+     :filter session-file-opened-menu-filter
+     ["Move File Names Of All Buffers To Top" session-file-opened-recompute]
+     "---"))
+  (session-add-submenu
+   '("Open...Recently Changed"
+     :filter session-file-changed-menu-filter
+     ["Perform Evaluation For All Buffers" session-file-changed-recompute]
+     ["Permanently List Current Buffer " session-toggle-permanent-flag
+      :active buffer-file-name :style toggle
+      :selected (session-toggle-permanent-flag nil t)]
+     "---")))
 
 (defun session-initialize-do ()
   "Initialize package session and read previous session file.
@@ -1738,18 +1475,16 @@ this function to `after-init-hook'."
 	          (memq 'de-saveplace session-initialize))
       ;; Features of package saveplace, which has an auto-init, are covered by
       ;; this package.
-      (when (functionp 'eval-after-load)
-	    (eval-after-load "saveplace"
-	      '(progn
-	         (remove-hook 'find-file-hooks 'save-place-find-file-hook)
-	         (remove-hook 'kill-emacs-hook 'save-place-kill-emacs-hook)
-	         (remove-hook 'kill-buffer-hook 'save-place-to-alist)))))
+      (with-eval-after-load 'saveplace
+        (remove-hook 'find-file-hook #'save-place-find-file-hook)
+        (remove-hook 'kill-emacs-hook #'save-place-kill-emacs-hook)
+        (remove-hook 'kill-buffer-hook #'save-place-to-alist)))
     (when (or (eq session-initialize t)
 	          (memq 'places session-initialize))
-      ;; `session-find-file-hook' should be *very* late in `find-file-hooks',
+      ;; `session-find-file-hook' should be *very* late in `find-file-hook',
       ;; esp. if some package, e.g. crypt, iso-cvt, change the buffer contents:
-      (add-hook 'find-file-hooks 'session-find-file-hook t)
-      (add-hook 'find-file-not-found-hooks 'session-find-file-not-found-hook t)
+      (add-hook 'find-file-hook 'session-find-file-hook t)
+      (add-hook 'find-file-not-found-functions 'session-find-file-not-found-hook t)
       (add-hook 'kill-buffer-hook 'session-kill-buffer-hook)
       (if session-register-swap-out
 	      (add-hook 'kill-buffer-hook session-register-swap-out)))
@@ -1758,9 +1493,9 @@ this function to `after-init-hook'."
 	      (session-initialize-keys)
 	    (error nil)))
     (when (or (eq session-initialize t) (memq 'menus session-initialize))
-      (unless (memq 'session-set-file-name-history find-file-hooks)
+      (unless (memq 'session-set-file-name-history find-file-hook)
 	    ;; already initialized (probably not a good idea to redo for menus)
-	    (add-hook 'find-file-hooks 'session-set-file-name-history)
+	    (add-hook 'find-file-hook 'session-set-file-name-history)
 	    (session-initialize-menus)))
     (when (or (eq session-initialize t)
 	          (memq 'session session-initialize))
@@ -1774,7 +1509,7 @@ this function to `after-init-hook'."
 		        (and session-save-file
 		             (condition-case nil
 			             (progn
-			               ;; load might fail with coding-system = emacs-mule
+			               ;; The session file may have been written with an older coding system.
 			               (unless (load session-save-file t nil t)
 			                 (and session-old-save-file
 				                  (load session-old-save-file t nil t)))
@@ -1789,9 +1524,7 @@ It sets the default value of SYMBOL to VALUE and initializes this
 package."
   (set-default symbol value)     ; symbol should be `session-use-package'
   (when value
-    (if (cond-emacs-xemacs
-	     :EMACS  (and (boundp 'after-init-time) (null after-init-time))
-	     :XEMACS (null init-file-loaded))
+    (if (and (boundp 'after-init-time) (null after-init-time))
 	    ;; in the meantime,`session-use-package' could have been reset to nil
 	    ;; (e.g. when using custom theme with t, user setting with nil)
 	    (add-hook 'after-init-hook 'session-initialize-do)
