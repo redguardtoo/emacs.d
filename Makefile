@@ -10,8 +10,7 @@ EMACS_BATCH_OPTS = --batch -Q --debug-init --eval "(setq my-disable-idle-timer t
 clean:
 	$(RM) *~
 	$(RM) \#*\#
-	$(RM) *.elc
-	$(RM) lisp/*.elc
+	$(RM) init.elc lisp/*.elc
 
 githooks:
 	cd `git rev-parse --show-toplevel`/.git/hooks && ln -s ../../githooks/pre-commit pre-commit && cd -
