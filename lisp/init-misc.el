@@ -1236,17 +1236,6 @@ MATCH is optional tag match."
   ;; extract event handler
   (push '("Handler" "^[ \t]*\\([a-zA-Z_.0-9]+\\):Connect(function" 1) imenu-generic-expression))
 (add-hook 'lua-mode-hook #'my-lua-mode-setup)
-
-(with-eval-after-load 'apheleia
-  ;; 1. Define the formatter command
-  (setf (alist-get 'stylua apheleia-formatters)
-        '("stylua"
-          "--search-parent-directories"
-          "--stdin-filepath" filepath
-          "-"))
-  ;; 2. Map major modes to that formatter
-  (setf (alist-get 'lua-mode apheleia-mode-alist) 'stylua)
-  (setf (alist-get 'luau-mode apheleia-mode-alist) 'stylua))
 ;; }}
 
 ;; {{ recent files
@@ -1372,10 +1361,23 @@ If it's on, disable it and restore single window."
 
 (use-package apheleia
   :ensure t
+  :defer t
   :config
-  (push '(sh-mode . shfmt) apheleia-mode-alist))
+  ;; 1. Define the formatter command
+  (setf (alist-get 'stylua apheleia-formatters)
+        '("stylua"
+          "--search-parent-directories"
+          "--stdin-filepath" filepath
+          "-"))
+  ;; 2. Map major modes to that formatter
+  (setf (alist-get 'lua-mode apheleia-mode-alist) 'stylua)
+  (setf (alist-get 'luau-mode apheleia-mode-alist) 'stylua)
 
-(use-package ast-grep :ensure t)
+  (add-to-list 'apheleia-mode-alist '(sh-mode . shfmt) ))
+
+(use-package ast-grep
+  :ensure t
+  :defer t)
 
 ;; {{ search by pinyin initials
 (defun my-pinyin-initials-regexp (s)
