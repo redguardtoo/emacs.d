@@ -123,10 +123,10 @@
 ;;; Code:
 
 (require 'custom)
+(require 'cl-lib)
 
 ;; General Emacs/XEmacs-compatibility compile-time macros
 (eval-when-compile
-  (require 'cl)
   (defmacro cond-emacs-xemacs (&rest args)
     (cond-emacs-xemacs-macfn
      args "`cond-emacs-xemacs' must return exactly one element"))
@@ -764,8 +764,8 @@ number of entries skipped additionally."
 		           len (length (car elem)))
 	         (push (list* pos (+ pos len) (- len)) back-list)
 	         (when pos1			; adopt POS{1,2} if after deletion
-	           (if (>  pos1 pos) (incf pos1 len))
-	           (if (>= pos2 pos) (incf pos2 len))))
+	           (if (>  pos1 pos) (cl-incf pos1 len))
+	           (if (>= pos2 pos) (cl-incf pos2 len))))
 	        ((integerp (car elem))	; insertion: (START . END)
 	         (setq pos (car elem)
 		           len (- (cdr elem) pos))
@@ -783,15 +783,15 @@ number of entries skipped additionally."
 	        ((null pos1)		; looking for undo-boundaries
 	         (when (if elem
 		               (and (zerop num) pos)
-		             (<= (decf num) 0))
+		             (<= (cl-decf num) 0))
 	           (setq undo-list nil)))
 	        ((eq elem t)		; uninteresting element
 	         (setq pos nil))
 	        ((> num 0)			; interesting, but not the NUM's one
-	         (decf num)
+	         (cl-decf num)
 	         (setq pos nil))
 	        ((and (<= pos1 pos) (<= pos pos2)) ; inside start region
-	         (incf session-jump-to-last-change-counter)
+	         (cl-incf session-jump-to-last-change-counter)
 	         (setq pos nil))
 	        (t
 	         (setq undo-list nil))))
@@ -804,14 +804,14 @@ number of entries skipped additionally."
 	       (setq pos session-last-change))
 	      (t				; pos in undo-list
 	       (if session-jump-to-last-change-counter
-	           (incf session-jump-to-last-change-counter))
+	           (cl-incf session-jump-to-last-change-counter))
 	       (setq back-list (cdr back-list))))
     (when pos
       (while back-list
 	    (setq elem (pop back-list))
 	    (cond ((null elem))		; integer position in undo-list
 	          ((> pos (cadr elem))	; position after affected region
-	           (incf pos (cddr elem)))	; increment/decrement position
+	           (cl-incf pos (cddr elem)))	; increment/decrement position
 	          ((> pos (car elem))	; position in affected region
 	           (setq pos (car elem)))))	; set position to region begin
       pos)))
@@ -836,7 +836,7 @@ to it due to intermediate insert/delete elements in the
 	        (undo-list (and (consp buffer-undo-list) buffer-undo-list)))
 	    (setq arg 1)
 	    (while (and undo-list (null (car undo-list))) (pop undo-list))
-	    (while undo-list (or (pop undo-list) (incf arg)))
+	    (while undo-list (or (pop undo-list) (cl-incf arg)))
 	    (message "Store %d as special last-change position (%s %d %s)"
 		         pos
 		         (substitute-command-keys "\\[universal-argument]")
@@ -1074,7 +1074,7 @@ a file in the menu."
     (session-menu-maybe-accelerator menu-items (nreverse menu))))
 
 (defun session-file-prune-name (elem max-string)
-  "Prune name íf menu entry ELEM to use a miximum string length MAX-STRING."
+  "Prune name ï¿½f menu entry ELEM to use a miximum string length MAX-STRING."
   (when (> (length elem) max-string)
     (let* ((sep-string (char-to-string session-directory-sep-char))
 	       (components (split-string elem (regexp-quote sep-string))))
@@ -1090,9 +1090,9 @@ a file in the menu."
 	         postfix)
 	    (when (cdr components)		; more than one remaining dir component
 	      (setq components (nreverse components))
-	      (incf len (length (car components)))
+	      (cl-incf len (length (car components)))
 	      (push (pop components) postfix) ; always use last one
-	      (while (<= (incf len (1+ (length (car components)))) max-string)
+	      (while (<= (cl-incf len (1+ (length (car components)))) max-string)
 	        (push (pop components) postfix))
 	      (concat prefix sep-string " ... " sep-string
 		          (mapconcat 'identity postfix sep-string)))))))
@@ -1163,10 +1163,10 @@ of `file-name-history'.  This function is useful in `find-file-hooks'."
   (unless (or (eq this-command 'session-disable)
 	          (null session-use-package))
     (let* ((ass (assoc (session-buffer-file-name) session-file-alist))
-	       (point (second ass))
-	       (mark (third ass))
-	       (min (fourth ass))
-	       (max (fifth ass))
+	       (point (cl-second ass))
+	       (mark (cl-third ass))
+	       (min (cl-fourth ass))
+	       (max (cl-fifth ass))
 	       (alist (nthcdr 7 ass)))
       (condition-case nil
 	      (while alist
@@ -1174,7 +1174,7 @@ of `file-name-history'.  This function is useful in `find-file-hooks'."
 		        (set (caar alist) (cdar alist)))
 	        (setq alist (cdr alist)))
 	    (error nil))
-      (setq session-last-change (seventh ass))
+      (setq session-last-change (cl-seventh ass))
       (and mark
 	       (<= (point-min) mark) (<= mark (point-max))
 	       ;; I had `set-mark' but this function activates mark in Emacs, but
@@ -1547,7 +1547,7 @@ Elements in the list are not printed if one of the following is true:
 				                 (read estr))
 			                 (error t))))
 	          (push estr slist)
-	          (decf len)))))
+	          (cl-decf len)))))
       (when (and slist (session-true-list-p val))
 	    (insert (if ring-size
 		            (format "(setq-default %S (session-make-ring %d '("
