@@ -195,12 +195,6 @@ If HINT is empty, use symbol at point."
   ;; 10000 lines
   (> (buffer-size) (* 10000 120)))
 
-(defun my-file-too-big-p (file)
-  "Test if FILE is too big."
-  (let ((file-size (nth 7 (file-attributes file))))
-    ;; file might not exist
-    (and file-size (> file-size (* 5000 64)))))
-
 (defvar my-force-buffer-file-temp-p nil)
 (defun my-buffer-file-temp-p ()
   "If no file or a temp file or HTML file converted from org file."

@@ -20,10 +20,10 @@
 
 (defun my-auto-save-visited-predicate ()
   "Predicate to control which buffers are auto-saved."
-  (and (buffer-file-name)
-       (not (file-remote-p (buffer-file-name)))
-       (not (my-file-too-big-p (buffer-file-name)))
-       (file-writable-p (buffer-file-name))
+  (and buffer-file-name
+       (not (file-remote-p buffer-file-name))
+       (not (my-buffer-too-big-p))
+       (file-writable-p buffer-file-name)
        (not (memq major-mode my-auto-save-exclude-major-mode-list))))
 
 (setq auto-save-visited-predicate #'my-auto-save-visited-predicate)
