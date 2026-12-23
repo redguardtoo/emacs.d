@@ -1278,31 +1278,29 @@ If N is 2, list files in my recent 20 commits."
   (my-ensure 'recentf)
   (my-ensure 'project)
   (recentf-mode 1)
-  (let* ((files recentf-list)
-         hint
-         f)
+  (let ((files recentf-list)
+        (hint "Recent files: "))
     (cond
      ((eq n 1)
-      (let* ((root (ffip-project-root))
-             (root-dir (if root (file-truename root))))
-        (setq hint (format "Recent files in %s: " root-dir))
+      (let ((root (ffip-project-root)))
+        (unless root
+          (user-error "Not in a project"))
+        (setq root (file-name-as-directory root))
+        (setq hint (format "Recent files in %s: " root))
         (setq files
-              (delete-dups
-               (cl-remove-if-not
-                (lambda (f)
-                  (file-in-directory-p f root-dir))
-                files)))))
+              (cl-remove-if-not
+               (lambda (f)
+                 (string-prefix-p root f))
+               files))))
+
      ((eq n 2)
-      (setq hint (format "Files in recent 10 days Git commits: "))
-      (setq files (my-git-recent-files)))
+      (setq hint "Files in recent 10 days Git commits: ")
+      (setq files (my-git-recent-files))))
 
-     (t
-      (setq hint "Recent files: ")))
-
-    (unless (string-empty-p (setq f (let ((completion-ignore-case t))
-                                      (completing-read hint files nil t))))
-      ;; return file buffer if possible
-      (find-file f))))
+    (let* ((completion-ignore-case t)
+           (f (completing-read hint files nil t)))
+      (unless (string-empty-p f)
+        (find-file f)))))
 ;; }}
 
 (defun my-insert-bash-history ()
