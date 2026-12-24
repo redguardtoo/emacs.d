@@ -369,6 +369,7 @@ COUNT BEG END TYPE INCLUSIVE is used."
     (diff-mode . emacs)
     (ffip-diff-mode . normal)
     (neotree-mode . emacs)
+    (minibuffer-mode . emacs)
     (gud-mode . emacs)
     (help-mode . emacs)
     (eshell-mode . emacs)
