@@ -1546,5 +1546,39 @@ If N > 0 and in js, only occurrences in current N lines are renamed."
     (message "Only used in `web-mode', `js2-mode', or major modes using tree-sitter."))))
 ;; }}
 
+(defun my-i18n-check-keys ()
+  "Find unused translation keys in the current JSON buffer."
+  (interactive)
+  (require 'json)
+
+  (let ((json (save-excursion
+                (goto-char (point-min))
+                (json-parse-buffer)))
+        (default-directory
+         (or (locate-dominating-file default-directory ".git")
+             (user-error "Not in a Git repository")))
+        unused)
+
+    (maphash
+     (lambda (group fields)
+       (maphash
+        (lambda (key _value)
+          (let ((full-key (concat group "." key)))
+            (unless (zerop (call-process
+                            "git" nil nil nil
+                            "grep" "-q" "-F" "-e" full-key))
+              (push full-key unused))))
+        fields))
+     json)
+
+    (cond
+     (unused
+      (with-output-to-temp-buffer "*Unused i18n keys*"
+        (dolist (key (sort unused #'string<))
+          (princ (concat key "\n"))))
+      (message "Unused i18n keys are in *Unused i18n keys*"))
+     (t
+      (message "All i18n keys are used.")))))
+
 (provide 'init-misc)
 ;;; init-misc.el ends here
