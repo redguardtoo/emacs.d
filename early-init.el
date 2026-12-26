@@ -57,5 +57,9 @@
         (expand-file-name
          (format "package-quickstart-%d.el" emacs-major-version)
          user-emacs-directory)))
+
+(when (fboundp #'neomacs-visual-effects-mode)
+  (neomacs-visual-effects-mode -1))
+
 (provide 'early-init)
 ;;; early-init.el ends here
