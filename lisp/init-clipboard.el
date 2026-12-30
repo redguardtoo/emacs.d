@@ -13,19 +13,24 @@
 (defvar my-short-introduction-of-file
   "Full source of \"%s\" is as below,\n\n%s\n\n")
 
-(defun cp-filename-and-content-of-current-buffer (&optional n)
-  "Copy file name and its content into yank ring and clipboard.
-If N is not nil, copy file path and its content instead."
-  (interactive "P")
+(defun my-cp-file-and-content-of-current-buffer ()
+  "Copy file path and its content into yank ring and clipboard."
+  (interactive)
   (when buffer-file-name
-    (let* ((filename (if n buffer-file-name
-                       (file-name-nondirectory buffer-file-name))) )
-      (my-copy-yank-str (format my-short-introduction-of-file
-                                filename
-                                (buffer-string)))
-      (message "%s and its content => clipboard&kill-ring" filename))))
+    (my-copy-yank-str (format my-short-introduction-of-file
+                              buffer-file-name
+                              (buffer-string)))
+    (message "%s and its content => clipboard&kill-ring" buffer-file-name)))
 
-(defun cp-filename-of-current-buffer (&optional n)
+(defun my-cp-symbol-and-file ()
+  "Copy symbol at point and file path into yank ring and clipboard."
+  (interactive)
+  (when buffer-file-name
+    (let ((s (thing-at-point 'symbol)))
+      (my-copy-yank-str (format "%s at %s" s buffer-file-name))
+      (message "%s and its file => clipboard&kill-ring" s))))
+
+(defun my-cp-filename-of-current-buffer (&optional n)
   "Copy file name (NOT full path) into yank ring and clipboard.
 If N is not nil, copy file name and line number."
   (interactive "P")
@@ -35,14 +40,14 @@ If N is not nil, copy file name and line number."
       (my-copy-yank-str s)
       (message "%s => clipboard&kill-ring" s))))
 
-(defun cp-fullpath-of-current-buffer ()
+(defun my-cp-fullpath-of-current-buffer ()
   "Copy full path into the yank ring and OS clipboard."
   (interactive)
   (when buffer-file-name
     (my-copy-yank-str (file-truename buffer-file-name))
     (message "file full path => clipboard & yank ring")))
 
-(defun cp-root-relative-path-of-current-buffer ()
+(defun my-cp-root-relative-path-of-current-buffer ()
   "Copy path relative to the project root into yank ring and clipboard."
   (interactive)
   (when buffer-file-name

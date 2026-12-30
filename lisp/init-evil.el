@@ -515,11 +515,12 @@ COUNT, BEG, END, TYPE is used.  If INCLUSIVE is t, the text object is inclusive.
   "se" 'my-current-string-end
   "su" 'vundo
   "kc" 'my-kill-ring-to-clipboard
-  "fn" 'cp-filename-of-current-buffer
-  "fc" 'cp-filename-and-content-of-current-buffer
-  "fp" 'cp-fullpath-of-current-buffer
+  "fn" 'my-cp-filename-of-current-buffer
+  "fc" 'my-cp-file-and-content-of-current-buffer
+  "fp" 'my-cp-fullpath-of-current-buffer
+  "fs" 'my-cp-symbol-and-file
   "fw" 'my-single-window-and-toggle-follow-mode
-  "rp" 'cp-root-relative-path-of-current-buffer
+  "rp" 'my-cp-root-relative-path-of-current-buffer
   "dj" 'dired-jump ;; open the dired from current file
   "xo" 'ace-window
   "ff" 'my-toggle-full-window ;; I use WIN+F in i3
@@ -879,10 +880,10 @@ COUNT, BEG, END, TYPE is used.  If INCLUSIVE is t, the text object is inclusive.
     :keymaps 'js2-mode-map)
 
   (my-javascript-leader-def
-   "de" 'js2-display-error-list
-   "nn" 'js2-next-error
-   "te" 'js2-mode-toggle-element
-   "tf" 'js2-mode-toggle-hide-functions))
+    "de" 'js2-display-error-list
+    "nn" 'js2-next-error
+    "te" 'js2-mode-toggle-element
+    "tf" 'js2-mode-toggle-hide-functions))
 
 (with-eval-after-load 'org-mode
   (general-create-definer my-org-leader-def
