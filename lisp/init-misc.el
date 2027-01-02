@@ -1546,8 +1546,11 @@ If N > 0 and in js, only occurrences in current N lines are renamed."
     (message "Only used in `web-mode', `js2-mode', or major modes using tree-sitter."))))
 ;; }}
 
-(defun my-i18n-check-keys ()
-  "Find unused translation keys in the current JSON buffer."
+(defvar my-i18n-full-keys-ignored '()
+  "List of i18n full keys to ignore.")
+
+(defun my-i18n-check-json-keys ()
+  "Find unused translation full keys in the current JSON buffer."
   (interactive)
   (require 'json)
 
@@ -1564,9 +1567,10 @@ If N > 0 and in js, only occurrences in current N lines are renamed."
        (maphash
         (lambda (key _value)
           (let ((full-key (concat group "." key)))
-            (unless (zerop (call-process
-                            "git" nil nil nil
-                            "grep" "-q" "-F" "-e" full-key))
+            (unless (or (member full-key my-i18n-full-keys-ignored)
+                        (zerop (call-process
+                                "git" nil nil nil
+                                "grep" "-q" "-F" "-e" full-key)))
               (push full-key unused))))
         fields))
      json)
